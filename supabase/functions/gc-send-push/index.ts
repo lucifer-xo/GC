@@ -64,43 +64,68 @@ Deno.serve(async (request) => {
     const { data: authData, error: authError } = await callerClient.auth.getUser();
     if (authError || !authData.user) return new Response("Unauthorized", { status: 401, headers: cors });
 
-    const { message_id } = await request.json();
-    if (typeof message_id !== "string") return new Response("message_id required", { status: 400, headers: cors });
-
-    const admin = createClient(url, serviceKey);
-    const { data: message, error: messageError } = await admin
-      .from("gc_messages")
-      .select("id,conversation_id,sender_id,body,message_type")
-      .eq("id", message_id)
-      .single();
-    if (messageError || !message || message.sender_id !== authData.user.id) {
-      return new Response("Message not found", { status: 404, headers: cors });
+    const { message_id, content_notification_id } = await request.json();
+    if (typeof message_id !== "string" && typeof content_notification_id !== "string") {
+      return new Response("A supported notification id is required", { status: 400, headers: cors });
     }
 
-    const { data: conversation, error: conversationError } = await admin
-      .from("gc_conversations")
-      .select("user_low,user_high")
-      .eq("id", message.conversation_id)
-      .single();
-    if (conversationError || !conversation) throw new Error("Conversation unavailable");
-    const recipientId = conversation.user_low === message.sender_id
-      ? conversation.user_high : conversation.user_low;
+    const admin = createClient(url, serviceKey);
+    let recipientId: string;
+    let title: string;
+    let body: string;
+    let data: Record<string, string>;
 
-    const [{ data: devices }, { data: sender }] = await Promise.all([
-      admin.from("gc_device_tokens").select("fid").eq("user_id", recipientId),
-      admin.from("profiles").select("username").eq("id", message.sender_id).maybeSingle(),
-    ]);
+    if (typeof message_id === "string") {
+      const { data: message, error: messageError } = await admin
+        .from("gc_messages")
+        .select("id,conversation_id,sender_id,body,message_type")
+        .eq("id", message_id)
+        .single();
+      if (messageError || !message || message.sender_id !== authData.user.id) {
+        return new Response("Message not found", { status: 404, headers: cors });
+      }
+      const { data: conversation, error: conversationError } = await admin
+        .from("gc_conversations")
+        .select("user_low,user_high")
+        .eq("id", message.conversation_id)
+        .single();
+      if (conversationError || !conversation) throw new Error("Conversation unavailable");
+      recipientId = conversation.user_low === message.sender_id
+        ? conversation.user_high : conversation.user_low;
+      const { data: sender } = await admin.from("profiles")
+        .select("username").eq("id", message.sender_id).maybeSingle();
+      body = message.message_type === "image" ? "Sent you a photo"
+        : message.message_type === "video" ? "Sent you a video"
+        : message.message_type === "gif" ? "Sent you a GIF"
+        : String(message.body ?? "Sent you a message").slice(0, 160);
+      title = sender?.username ? `@${sender.username}` : "New GC message";
+      data = { type: "message", conversation_id: message.conversation_id, message_id };
+    } else {
+      const { data: notice, error: noticeError } = await admin
+        .from("gc_content_notifications")
+        .select("id,recipient_id,actor_id,post_id,event_type,comment_preview")
+        .eq("id", content_notification_id)
+        .single();
+      if (noticeError || !notice || notice.actor_id !== authData.user.id) {
+        return new Response("Notification not found", { status: 404, headers: cors });
+      }
+      recipientId = notice.recipient_id;
+      const { data: actor } = await admin.from("profiles")
+        .select("username").eq("id", notice.actor_id).maybeSingle();
+      title = actor?.username ? `@${actor.username}` : "GC";
+      body = notice.event_type === "like" ? "Liked your post"
+        : `Commented: ${String(notice.comment_preview ?? "").slice(0, 120)}`;
+      data = { type: "content", notification_id: content_notification_id, post_id: notice.post_id };
+    }
+
+    const { data: devices } = await admin.from("gc_device_tokens")
+      .select("fid").eq("user_id", recipientId);
     if (!devices?.length) return Response.json({ sent: 0 }, { headers: cors });
 
     const serviceAccountRaw = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
     if (!serviceAccountRaw) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured");
     const serviceAccount = JSON.parse(serviceAccountRaw);
     const accessToken = await firebaseAccessToken(serviceAccount);
-    const body = message.message_type === "image" ? "Sent you a photo"
-      : message.message_type === "video" ? "Sent you a video"
-      : message.message_type === "gif" ? "Sent you a GIF"
-      : String(message.body ?? "Sent you a message").slice(0, 160);
-    const title = sender?.username ? `@${sender.username}` : "New GC message";
 
     const results = await Promise.all(devices.map(async ({ fid }) => {
       const response = await fetch(
@@ -115,7 +140,7 @@ Deno.serve(async (request) => {
             message: {
               fid,
               notification: { title, body },
-              data: { type: "message", conversation_id: message.conversation_id, message_id },
+              data,
               android: { priority: "high", notification: { channel_id: "gc_messages", sound: "default" } },
             },
           }),
