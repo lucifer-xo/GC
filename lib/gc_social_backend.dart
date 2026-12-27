@@ -392,6 +392,13 @@ class GCSocialBackend {
         .toList(growable: false);
   }
 
+  static Future<void> markConversationRead(String conversationId) async {
+    await _client.rpc(
+      'gc_mark_conversation_read',
+      params: {'target_conversation': conversationId},
+    );
+  }
+
   static Future<void> unsendMessage(String messageId) async {
     final row = await _client
         .from('gc_messages')
