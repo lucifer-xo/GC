@@ -8,6 +8,7 @@ import 'package:video_player/video_player.dart';
 import 'gc_backend.dart';
 import 'gc_profile.dart';
 import 'gc_social_backend.dart';
+import 'gc_push_notifications.dart';
 import 'gc_social_models.dart';
 import 'gc_image_editor.dart';
 import 'gc_media_picker.dart';
@@ -1509,11 +1510,12 @@ class _GCConversationPageState extends State<GCConversationPage> {
       errorText = null;
     });
     try {
-      await GCSocialBackend.sendTextMessage(
+      final sentMessage = await GCSocialBackend.sendTextMessage(
         conversationId: widget.conversation.id,
         text: text,
         replyToId: replyingToId,
       );
+      unawaited(GCPushNotifications.notifyNewMessage(sentMessage.id));
       controller.clear();
       if (mounted) {
         setState(() {
