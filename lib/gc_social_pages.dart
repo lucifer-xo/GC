@@ -1480,7 +1480,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
       if (bytes == null || !mounted) return;
       final uploadExtension = !video && type != GCMessageType.gif ? 'jpg' : extension;
       final uploadMime = !video && type != GCMessageType.gif ? 'image/jpeg' : mime;
-      await GCSocialBackend.uploadMediaMessage(
+      final sentMessage = await GCSocialBackend.uploadMediaMessage(
         conversationId: widget.conversation.id,
         bytes: bytes,
         extension: uploadExtension,
@@ -1488,6 +1488,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
         type: type,
         replyToId: replyingToId,
       );
+      unawaited(GCPushNotifications.notifyNewMessage(sentMessage.id));
       if (mounted) {
         setState(() {
           replyingToId = null;
