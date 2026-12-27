@@ -110,6 +110,16 @@ Deno.serve(async (request) => {
         return new Response("Notification not found", { status: 404, headers: cors });
       }
       recipientId = notice.recipient_id;
+      const { data: preferences } = await admin.from("gc_notification_preferences")
+        .select("content_likes_enabled,content_comments_enabled")
+        .eq("user_id", recipientId)
+        .maybeSingle();
+      if (notice.event_type === "like" && preferences?.content_likes_enabled === false) {
+        return Response.json({ sent: 0, reason: "notifications_disabled" }, { headers: cors });
+      }
+      if (notice.event_type === "comment" && preferences?.content_comments_enabled === false) {
+        return Response.json({ sent: 0, reason: "notifications_disabled" }, { headers: cors });
+      }
       const { data: actor } = await admin.from("profiles")
         .select("username").eq("id", notice.actor_id).maybeSingle();
       title = actor?.username ? `@${actor.username}` : "GC";
