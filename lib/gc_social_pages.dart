@@ -1654,12 +1654,12 @@ class _GCConversationPageState extends State<GCConversationPage> {
                   itemBuilder: (context, index) {
                     final messageRow = displayRows[index];
                     final message = GCMessage.fromMap(messageRow);
-                    final olderRow = index + 1 < displayRows.length ? displayRows[index + 1] : null;
-                    final olderDate = olderRow == null ? null : DateTime.tryParse(olderRow['created_at'] as String? ?? '');
-                    final showDayDivider = olderDate == null ||
-                        olderDate.toLocal().year != message.createdAt.toLocal().year ||
-                        olderDate.toLocal().month != message.createdAt.toLocal().month ||
-                        olderDate.toLocal().day != message.createdAt.toLocal().day;
+                    final newerRow = index > 0 ? displayRows[index - 1] : null;
+                    final newerDate = newerRow == null ? null : DateTime.tryParse(newerRow['created_at'] as String? ?? '');
+                    final showDayDivider = newerDate == null ||
+                        newerDate.toLocal().year != message.createdAt.toLocal().year ||
+                        newerDate.toLocal().month != message.createdAt.toLocal().month ||
+                        newerDate.toLocal().day != message.createdAt.toLocal().day;
                     final mine = message.senderId == currentId;
                     final replyRow = message.replyToId == null ? null : rowsById[message.replyToId];
                     final replyType = replyRow?['message_type'] as String? ?? 'text';
