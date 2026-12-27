@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'gc_push_notifications.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'gc_backend.dart';
@@ -23,6 +25,13 @@ Future<void> main() async {
   // Supabase must be ready (and any saved session restored) before the first
   // screen is built, because AuthGate decides what to show from the real session.
   await GCBackend.init();
+  try {
+    await Firebase.initializeApp();
+    await GCPushNotifications.initialize();
+  } catch (error) {
+    // The app remains usable if Firebase is not configured on this build.
+    debugPrint('GC push notifications are unavailable: $error');
+  }
 
   runApp(const GCApp());
 }
