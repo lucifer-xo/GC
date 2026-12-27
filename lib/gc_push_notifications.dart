@@ -75,6 +75,17 @@ class GCPushNotifications {
         .eq('fid', fid);
   }
 
+  static Future<void> notifyContentNotification(String notificationId) async {
+    try {
+      await _client.functions.invoke(
+        'gc-send-push',
+        body: {'content_notification_id': notificationId},
+      );
+    } catch (error) {
+      debugPrint('GC content push was not delivered: $error');
+    }
+  }
+
   static Future<void> notifyNewMessage(String messageId) async {
     try {
       await _client.functions.invoke(
