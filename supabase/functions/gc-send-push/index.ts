@@ -87,7 +87,7 @@ Deno.serve(async (request) => {
       ? conversation.user_high : conversation.user_low;
 
     const [{ data: devices }, { data: sender }] = await Promise.all([
-      admin.from("gc_device_tokens").select("token").eq("user_id", recipientId),
+      admin.from("gc_device_tokens").select("fid").eq("user_id", recipientId),
       admin.from("profiles").select("username").eq("id", message.sender_id).maybeSingle(),
     ]);
     if (!devices?.length) return Response.json({ sent: 0 }, { headers: cors });
@@ -102,7 +102,7 @@ Deno.serve(async (request) => {
       : String(message.body ?? "Sent you a message").slice(0, 160);
     const title = sender?.username ? `@${sender.username}` : "New GC message";
 
-    const results = await Promise.all(devices.map(async ({ token }) => {
+    const results = await Promise.all(devices.map(async ({ fid }) => {
       const response = await fetch(
         `https://fcm.googleapis.com/v1/projects/${serviceAccount.project_id}/messages:send`,
         {
@@ -113,7 +113,7 @@ Deno.serve(async (request) => {
           },
           body: JSON.stringify({
             message: {
-              token,
+              fid,
               notification: { title, body },
               data: { type: "message", conversation_id: message.conversation_id, message_id },
               android: { priority: "high", notification: { channel_id: "gc_messages", sound: "default" } },
@@ -125,7 +125,7 @@ Deno.serve(async (request) => {
         const failure = await response.json().catch(() => ({}));
         if (failure?.error?.details?.some((item: { errorCode?: string }) =>
           item.errorCode === "UNREGISTERED" || item.errorCode === "INVALID_ARGUMENT")) {
-          await admin.from("gc_device_tokens").delete().eq("token", token);
+          await admin.from("gc_device_tokens").delete().eq("fid", fid);
         }
         return false;
       }
