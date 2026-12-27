@@ -694,6 +694,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
   Timer? otherTypingTimer;
   bool isTyping = false;
   bool otherTyping = false;
+  bool _markingReadReceipts = false;
 
   @override
   void initState() {
@@ -879,6 +880,50 @@ class _GCConversationPageState extends State<GCConversationPage> {
     final minute = local.minute.toString().padLeft(2, '0');
     final period = local.hour >= 12 ? 'PM' : 'AM';
     return '$hour:$minute $period';
+  }
+
+  String _messageDayLabel(DateTime value) {
+    final local = value.toLocal();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(local.year, local.month, local.day);
+    final difference = today.difference(day).inDays;
+    if (difference == 0) return 'Today';
+    if (difference == 1) return 'Yesterday';
+    if (difference > 1 && difference < 7) {
+      const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+      return weekdays[local.weekday - 1];
+    }
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return '${months[local.month - 1]} ${local.day}, ${local.year}';
+  }
+
+  Widget _messageDayDivider(DateTime value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xAA171625),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white.withValues(alpha: .09)),
+          ),
+          child: Text(
+            _messageDayLabel(value),
+            style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _messageReceiptLabel(Map<String, dynamic> row) {
+    final readAt = row['read_at'] as String?;
+    final deliveredAt = row['delivered_at'] as String?;
+    if (readAt != null) return 'Seen ${_messageTime(DateTime.parse(readAt))}';
+    if (deliveredAt != null) return 'Delivered ${_messageTime(DateTime.parse(deliveredAt))}';
+    return 'Sent ${_messageTime(DateTime.parse(row['created_at'] as String))}';
   }
 
   void _syncMessageReactions(List<Map<String, dynamic>> rows) {
@@ -1547,6 +1592,14 @@ class _GCConversationPageState extends State<GCConversationPage> {
                   return const Center(child: CircularProgressIndicator(color: Color(0xFFD8B4FE)));
                 }
                 final rows = snapshot.data!;
+                if (!_markingReadReceipts &&
+                    currentId != null &&
+                    rows.any((row) => row['sender_id'] != currentId && row['read_at'] == null)) {
+                  _markingReadReceipts = true;
+                  unawaited(GCSocialBackend.markConversationRead(widget.conversation.id)
+                      .catchError((Object _) {})
+                      .whenComplete(() => _markingReadReceipts = false));
+                }
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (mounted) _syncMessageReactions(rows);
                 });
@@ -1590,6 +1643,12 @@ class _GCConversationPageState extends State<GCConversationPage> {
                   itemBuilder: (context, index) {
                     final messageRow = displayRows[index];
                     final message = GCMessage.fromMap(messageRow);
+                    final olderRow = index + 1 < displayRows.length ? displayRows[index + 1] : null;
+                    final olderDate = olderRow == null ? null : DateTime.tryParse(olderRow['created_at'] as String? ?? '');
+                    final showDayDivider = olderDate == null ||
+                        olderDate.toLocal().year != message.createdAt.toLocal().year ||
+                        olderDate.toLocal().month != message.createdAt.toLocal().month ||
+                        olderDate.toLocal().day != message.createdAt.toLocal().day;
                     final mine = message.senderId == currentId;
                     final replyRow = message.replyToId == null ? null : rowsById[message.replyToId];
                     final replyType = replyRow?['message_type'] as String? ?? 'text';
@@ -1691,6 +1750,19 @@ class _GCConversationPageState extends State<GCConversationPage> {
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
+                                if (mine) ...[
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    _messageReceiptLabel(messageRow),
+                                    style: TextStyle(
+                                      color: messageRow['read_at'] != null
+                                          ? const Color(0xFFD8B4FE)
+                                          : Colors.white.withValues(alpha: .48),
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
                               ]),
                             ],
                           ),
