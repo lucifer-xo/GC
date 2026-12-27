@@ -918,6 +918,16 @@ class _GCConversationPageState extends State<GCConversationPage> {
     );
   }
 
+  Future<void> _markCurrentConversationRead() async {
+    try {
+      await GCSocialBackend.markConversationRead(widget.conversation.id);
+    } catch (_) {
+      // A failed receipt update must never interrupt message viewing.
+    } finally {
+      _markingReadReceipts = false;
+    }
+  }
+
   String _messageReceiptLabel(Map<String, dynamic> row) {
     final readAt = row['read_at'] as String?;
     final deliveredAt = row['delivered_at'] as String?;
@@ -1596,9 +1606,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
                     currentId != null &&
                     rows.any((row) => row['sender_id'] != currentId && row['read_at'] == null)) {
                   _markingReadReceipts = true;
-                  unawaited(GCSocialBackend.markConversationRead(widget.conversation.id)
-                      .catchError((Object _) {})
-                      .whenComplete(() => _markingReadReceipts = false));
+                  unawaited(_markCurrentConversationRead());
                 }
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (mounted) _syncMessageReactions(rows);
@@ -1660,7 +1668,11 @@ class _GCConversationPageState extends State<GCConversationPage> {
                     };
                     final reactions = messageReactionCounts[message.id] ?? const <String, int>{};
                     final isPinned = pinnedMessageIds.contains(message.id);
-                    return GestureDetector(
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (showDayDivider) _messageDayDivider(message.createdAt),
+                        GestureDetector(
                       key: ValueKey(message.id),
                       // Match familiar chat behaviour: a normal tap leaves
                       // the message alone; holding any message opens its actions.
@@ -1768,6 +1780,8 @@ class _GCConversationPageState extends State<GCConversationPage> {
                           ),
                         ),
                       ),
+                        ),
+                      ],
                     );
                   },
                     ),
