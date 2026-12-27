@@ -47,6 +47,19 @@ class GCPushNotifications {
     });
   }
 
+  static Future<void> notifyNewMessage(String messageId) async {
+    try {
+      await _client.functions.invoke(
+        'gc-send-push',
+        body: {'message_id': messageId},
+      );
+    } catch (error) {
+      // Push delivery is best-effort; sending a DM must not fail because
+      // the notification service is temporarily unavailable.
+      debugPrint('GC message push was not delivered: $error');
+    }
+  }
+
   static Future<void> _registerCurrentToken() async {
     final user = _client.auth.currentUser;
     if (user == null) return;
