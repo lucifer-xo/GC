@@ -43,3 +43,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// Keep CI and developer checkouts without local Firebase credentials buildable.
+// Local builds with google-services.json enable native Firebase configuration.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
