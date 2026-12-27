@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'gc_push_notifications.dart';
 
 import 'gc_social_backend.dart';
 
@@ -455,11 +456,31 @@ class GCContentBackend {
     return _client.storage.from(reel ? 'gc-reel-media' : 'gc-post-media').createSignedUrl(path, 86400);
   }
 
+  static Future<void> _sendLatestContentPush(String postId, String eventType) async {
+    try {
+      final row = await _client.from('gc_content_notifications')
+          .select('id')
+          .eq('post_id', postId)
+          .eq('actor_id', _userId)
+          .eq('event_type', eventType)
+          .order('created_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+      final id = row?['id'] as String?;
+      if (id != null) {
+        await GCPushNotifications.notifyContentNotification(id);
+      }
+    } catch (_) {
+      // The in-app notification is written by the database trigger already.
+    }
+  }
+
   static Future<void> toggleLike(String postId, {required bool liked}) async {
     if (liked) {
       await _client.from('gc_content_likes').delete().eq('post_id', postId).eq('user_id', _userId);
     } else {
       await _client.from('gc_content_likes').insert({'post_id': postId, 'user_id': _userId});
+      await _sendLatestContentPush(postId, 'like');
     }
   }
 
@@ -525,6 +546,7 @@ class GCContentBackend {
       'user_id': _userId,
       'body': text,
     });
+    await _sendLatestContentPush(postId, 'comment');
   }
 
   static Future<void> deleteContent(GCContentItem item) async {
