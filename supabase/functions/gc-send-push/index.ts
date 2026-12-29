@@ -81,7 +81,20 @@ Deno.serve(async (request) => {
         .select("id,conversation_id,sender_id,body,message_type")
         .eq("id", message_id)
         .single();
-      if (messageError || !message || message.sender_id !== authData.user.id) {
+      if (messageError || !message) {
+        console.error("gc-send-push: message lookup failed", {
+          message_id,
+          code: messageError?.code ?? null,
+          details: messageError?.details ?? null,
+          hint: messageError?.hint ?? null,
+        });
+        return new Response("Message not found", { status: 404, headers: cors });
+      }
+      if (message.sender_id !== authData.user.id) {
+        console.warn("gc-send-push: sender does not match authenticated caller", {
+          message_id,
+          sender_matches: false,
+        });
         return new Response("Message not found", { status: 404, headers: cors });
       }
       const { data: conversation, error: conversationError } = await admin
