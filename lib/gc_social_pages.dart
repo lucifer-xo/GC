@@ -488,10 +488,13 @@ class _GCChatsPageState extends State<GCChatsPage> {
 
   Future<void> reload() async {
     if (!mounted) return;
-    setState(() => conversations = GCBackend.isReady
+    final next = GCBackend.isReady
         ? GCSocialBackend.fetchConversations()
-        : Future.value(<GCConversation>[]));
-    await conversations;
+        : Future.value(<GCConversation>[]);
+    setState(() {
+      conversations = next;
+    });
+    await next;
   }
 
   @override
