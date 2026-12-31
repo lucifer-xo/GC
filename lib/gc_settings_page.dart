@@ -250,8 +250,8 @@ class _GCSettingsPageState extends State<GCSettingsPage> {
             clipBehavior: Clip.antiAlias,
             child: ListTile(
               leading: const Icon(Icons.bookmark_outline_rounded, color: Color(0xFFD8B4FE)),
-              title: const Text('Saved posts', style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('Posts you save are private to your account.'),
+              title: const Text('Saved posts & reels', style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: const Text('Private grid of posts and reels you have saved.'),
               trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white54),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const GCSavedPostsPage()),
@@ -481,7 +481,7 @@ class GCSavedPostsPage extends StatelessWidget {
       backgroundColor: const Color(0xFF090912),
       appBar: AppBar(
         backgroundColor: const Color(0xFF090912),
-        title: const Text('Saved posts'),
+        title: const Text('Saved posts & reels'),
       ),
       body: userId == null
           ? const Center(child: Text('Sign in to view saved posts.'))
