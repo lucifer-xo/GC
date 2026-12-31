@@ -1791,7 +1791,11 @@ class _GCConversationPageState extends State<GCConversationPage> {
                       ),
                       child: Align(
                         alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-                        child: Container(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                          children: [
+                            Container(
                           constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .78),
                           margin: EdgeInsets.only(
                             bottom: reactions.isNotEmpty ? 0 : (newerSameSender ? 3 : 9),
@@ -1904,6 +1908,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
                                 ],
                               ),
                             ),
+                          ],
                         ),
                       ),
                         ),
