@@ -1674,7 +1674,7 @@ class _GCReelsFeedState extends State<GCReelsFeed> {
               _reels = _reels.where((reel) => reel.id != _reels[index].id).toList();
               _activeIndex = _reels.isEmpty
                   ? 0
-                  : _activeIndex.clamp(0, _reels.length - 1);
+                  : _activeIndex.clamp(0, _reels.length - 1).toInt();
             });
           },
         ),
