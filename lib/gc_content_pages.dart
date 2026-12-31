@@ -13,6 +13,7 @@ import 'gc_settings_page.dart';
 import 'gc_media_picker.dart';
 import 'gc_social_backend.dart';
 import 'gc_safety_pages.dart';
+import 'gc_loading.dart';
 
 const _contentBg = Color(0xFF090912);
 const _contentSurface = Color(0xFF171625);
@@ -252,7 +253,7 @@ class _GCDraftsPageState extends State<GCDraftsPage> {
       ],
     ),
     body: _loading
-        ? const Center(child: CircularProgressIndicator(color: _contentAccent))
+        ? const Center(child: GCLoadingMark(size: 28, color: _contentAccent))
         : _error != null
             ? Center(child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -524,7 +525,7 @@ class _GCComposeContentPageState extends State<GCComposeContentPage> {
           TextButton(
             onPressed: _busy ? null : _publish,
             child: _busy
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const GCLoadingMark(size: 18, color: _contentAccent)
                 : const Text('Share', style: TextStyle(color: _contentAccent, fontWeight: FontWeight.w800)),
           ),
           const SizedBox(width: 6),
@@ -1219,7 +1220,7 @@ class _GCPostMediaState extends State<_GCPostMedia> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const SizedBox(height: 230, child: Center(child: CircularProgressIndicator()));
+    if (_loading) return const GCLoadingBlock(height: 230, radius: 12);
     final file = _file;
     final url = _url;
     if (file == null && url == null) {
@@ -1814,7 +1815,7 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
               aspectRatio: controller.value.aspectRatio > 0 ? controller.value.aspectRatio : 9 / 16,
               child: VideoPlayer(controller),
             ))
-          : Center(child: _error == null ? const CircularProgressIndicator() : Text('Video unavailable\n$_error', textAlign: TextAlign.center))),
+          : Center(child: _error == null ? const GCLoadingMark(size: 32, color: _contentAccent) : Text('Video unavailable\n$_error', textAlign: TextAlign.center))),
       if (widget.isActive && controller != null && controller.value.isInitialized && !_completed)
         Positioned.fill(child: GestureDetector(onTap: () {
           if (controller.value.isPlaying) {
