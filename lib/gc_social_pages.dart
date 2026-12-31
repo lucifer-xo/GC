@@ -1793,7 +1793,9 @@ class _GCConversationPageState extends State<GCConversationPage> {
                         alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
                         child: Container(
                           constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .78),
-                          margin: EdgeInsets.only(bottom: newerSameSender ? 3 : 9),
+                          margin: EdgeInsets.only(
+                            bottom: reactions.isNotEmpty ? 0 : (newerSameSender ? 3 : 9),
+                          ),
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
                             color: mine ? _outgoingColor : _incomingColor,
@@ -1831,35 +1833,6 @@ class _GCConversationPageState extends State<GCConversationPage> {
                                   message.body ?? '',
                                   style: const TextStyle(color: Colors.white, height: 1.4),
                                 ),
-                              if (reactions.isNotEmpty) ...[
-                                const SizedBox(height: 7),
-                                Wrap(
-                                  spacing: 5,
-                                  runSpacing: 4,
-                                  children: [
-                                    for (final entry in reactions.entries)
-                                      GestureDetector(
-                                        onTap: savingMessageAction
-                                            ? null
-                                            : () => _toggleReaction(message, entry.key),
-                                        child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: Colors.black.withValues(alpha: .2),
-                                          borderRadius: BorderRadius.circular(14),
-                                          border: Border.all(
-                                            color: myMessageReactions[message.id] == entry.key
-                                                ? _accentColor
-                                                : Colors.white12,
-                                          ),
-                                        ),
-                                        child: Text('${entry.key} ${entry.value}',
-                                          style: const TextStyle(fontSize: 11, color: Colors.white)),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ],
                               if (showMessageTime) ...[
                                 const SizedBox(height: 5),
                                 Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1893,6 +1866,44 @@ class _GCConversationPageState extends State<GCConversationPage> {
                               ],
                             ],
                           ),
+                        ),
+                          if (reactions.isNotEmpty)
+                            Padding(
+                              padding: EdgeInsets.only(
+                                top: 3,
+                                left: mine ? 0 : 10,
+                                right: mine ? 10 : 0,
+                                bottom: newerSameSender ? 3 : 9,
+                              ),
+                              child: Wrap(
+                                spacing: 4,
+                                runSpacing: 3,
+                                children: [
+                                  for (final entry in reactions.entries)
+                                    GestureDetector(
+                                      onTap: savingMessageAction
+                                          ? null
+                                          : () => _toggleReaction(message, entry.key),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF292732),
+                                          borderRadius: BorderRadius.circular(16),
+                                          border: Border.all(
+                                            color: myMessageReactions[message.id] == entry.key
+                                                ? _accentColor.withValues(alpha: .8)
+                                                : Colors.white.withValues(alpha: .10),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          '${entry.key} ${entry.value}',
+                                          style: const TextStyle(fontSize: 11, color: Colors.white),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
                         ),
                       ),
                         ),
