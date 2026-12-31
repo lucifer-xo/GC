@@ -13,6 +13,7 @@ import 'gc_push_notifications.dart';
 import 'gc_social_models.dart';
 import 'gc_image_editor.dart';
 import 'gc_media_picker.dart';
+import 'gc_loading.dart';
 
 String _safeSocialText(String? value) {
   if (value == null || value.isEmpty) return '';
@@ -169,7 +170,7 @@ class _GCFriendActionsState extends State<GCFriendActions> {
     if (loading) {
       return const Padding(
         padding: EdgeInsets.all(16),
-        child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFD8B4FE)),
+        child: GCLoadingMark(size: 22, color: Color(0xFFD8B4FE)),
       );
     }
 
@@ -569,7 +570,7 @@ class _GCChatsPageState extends State<GCChatsPage> {
                 future: conversations,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator(color: Color(0xFFD8B4FE)));
+                    return const Center(child: GCLoadingMark(size: 22, color: Color(0xFFD8B4FE)));
                   }
                   if (snapshot.hasError) {
                     return ListView(children: const [
@@ -1687,7 +1688,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
                   return const Center(child: Text('Could not load messages.', style: TextStyle(color: Colors.white54)));
                 }
                 if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator(color: Color(0xFFD8B4FE)));
+                  return const Center(child: GCLoadingMark(size: 22, color: Color(0xFFD8B4FE)));
                 }
                 final rows = snapshot.data!
                     .where((row) => !locallyUnsentMessageIds.contains(row['id'] as String))
@@ -2015,7 +2016,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
                               ? const SizedBox(
                                   width: 18,
                                   height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                  child: GCLoadingMark(size: 22, color: Color(0xFFD8B4FE)),
                                 )
                               : const Icon(Icons.send_rounded),
                         ),
