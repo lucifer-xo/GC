@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'gc_loading.dart';
 
 import 'package:flutter/material.dart';
 import 'gc_backend.dart';
@@ -141,7 +142,7 @@ class _GCNotificationsPageState extends State<GCNotificationsPage> {
                 ? null
                 : _markAllRead,
             icon: _markingAll
-                ? const SizedBox(width: 19, height: 19, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(width: 19, height: 19, child: GCLoadingMark(size: 22))
                 : const Icon(Icons.done_all_rounded),
           ),
         ],
