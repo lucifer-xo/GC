@@ -1,9 +1,43 @@
+import 'dart:async';
+
+import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 
 import 'gc_backend.dart';
 import 'gc_content_backend.dart';
 import 'gc_content_pages.dart';
 import 'gc_profile.dart';
+
+class GCAppLinkService {
+  GCAppLinkService._();
+
+  static final StreamController<Uri> _controller =
+      StreamController<Uri>.broadcast();
+  static StreamSubscription<Uri>? _subscription;
+  static Uri? _pending;
+
+  static Stream<Uri> get stream => _controller.stream;
+
+  static void start() {
+    if (_subscription != null) return;
+    _subscription = AppLinks().uriLinkStream.listen(
+      (uri) {
+        if (_controller.hasListener) {
+          _controller.add(uri);
+        } else {
+          _pending = uri;
+        }
+      },
+      onError: (_) {},
+    );
+  }
+
+  static Uri? takePending() {
+    final value = _pending;
+    _pending = null;
+    return value;
+  }
+}
 
 class GCShareLinkRouter {
   GCShareLinkRouter._();
