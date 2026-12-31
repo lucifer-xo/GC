@@ -381,6 +381,66 @@ class GCSocialBackend {
     return _client.storage.from('gc-chat-themes').createSignedUrl(path, 3600);
   }
 
+  static Future<File> _sharedChatBackgroundCacheFile(String path) async {
+    final root = await getApplicationSupportDirectory();
+    final directory = Directory('${root.path}/gc_shared_chat_background_cache');
+    if (!await directory.exists()) await directory.create(recursive: true);
+    final key = base64Url.encode(utf8.encode(path)).replaceAll('=', '');
+    final extension = path.contains('.')
+        ? path.split('.').last.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '')
+        : 'image';
+    return File('${directory.path}/$key.$extension');
+  }
+
+  static Future<File?> existingCachedSharedChatBackgroundFile(String path) async {
+    try {
+      final file = await _sharedChatBackgroundCacheFile(path);
+      return await file.exists() && await file.length() > 0 ? file : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<File?> cacheSharedChatBackgroundBytes(
+    String path,
+    Uint8List bytes,
+  ) async {
+    try {
+      final file = await _sharedChatBackgroundCacheFile(path);
+      await file.writeAsBytes(bytes, flush: true);
+      return file;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<File?> cachedSharedChatBackgroundFile(String path) async {
+    try {
+      final cached = await existingCachedSharedChatBackgroundFile(path);
+      if (cached != null) return cached;
+      final file = await _sharedChatBackgroundCacheFile(path);
+      final url = await createSharedChatBackgroundUrl(path);
+      final client = HttpClient();
+      try {
+        final request = await client.getUrl(Uri.parse(url));
+        final response = await request.close();
+        if (response.statusCode != HttpStatus.ok ||
+            response.contentLength > 8 * 1024 * 1024) {
+          return null;
+        }
+        final temporary = File('${file.path}.tmp');
+        await response.pipe(temporary.openWrite());
+        if (await file.exists()) await file.delete();
+        await temporary.rename(file.path);
+      } finally {
+        client.close(force: true);
+      }
+      return file;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Stream<List<Map<String, dynamic>>> watchSharedChatTheme(String conversationId) {
     return _client.from('gc_shared_chat_themes')
         .stream(primaryKey: ['conversation_id'])
