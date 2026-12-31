@@ -33,6 +33,13 @@ class GCShareLinks {
   );
 }
 
+Future<void> shareGCText({
+  required String title,
+  required String text,
+}) async {
+  await SharePlus.instance.share(ShareParams(text: text, title: title));
+}
+
 Future<void> showGCShareSheet(
   BuildContext context, {
   required String title,
