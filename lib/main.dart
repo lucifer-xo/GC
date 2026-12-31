@@ -38,6 +38,32 @@ Future<void> _initializePushNotifications() async {
   }
 }
 
+/// Displays the GC mark with its black source canvas converted to alpha.
+/// Android launcher assets remain unchanged; only in-app brand placements use it.
+class _GCTransparentLogo extends StatelessWidget {
+  final double size;
+  const _GCTransparentLogo({required this.size});
+
+  static const ColorFilter _removeBlackCanvas = ColorFilter.matrix([
+    0, 0, 0, 0, 255,
+    0, 0, 0, 0, 255,
+    0, 0, 0, 0, 255,
+    0.2126, 0.7152, 0.0722, 0, 0,
+  ]);
+
+  @override
+  Widget build(BuildContext context) => ColorFiltered(
+    colorFilter: _removeBlackCanvas,
+    child: Image.asset(
+      'assets/branding/gc_logo.webp',
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+    ),
+  );
+}
+
 class GCApp extends StatelessWidget {
   const GCApp({super.key});
 
@@ -423,12 +449,7 @@ class _GateMessagePage extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Image.asset(
-                  'assets/branding/gc_logo.webp',
-                  width: 86,
-                  height: 86,
-                  fit: BoxFit.contain,
-                ),
+                const _GCTransparentLogo(size: 86),
                 const SizedBox(height: 28),
                 if (busy)
                   const SizedBox(
@@ -525,12 +546,7 @@ class _AuthScaffold extends StatelessWidget {
                       else
                         const SizedBox(width: 48),
                       const Spacer(),
-                      Image.asset(
-                        'assets/branding/gc_logo.webp',
-                        width: 40,
-                        height: 40,
-                        fit: BoxFit.contain,
-                      ),
+                      const _GCTransparentLogo(size: 40),
                       const Spacer(),
                       const SizedBox(width: 48),
                     ],
@@ -1560,12 +1576,7 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
             surfaceTintColor: Colors.transparent,
             toolbarHeight: 66,
             titleSpacing: 20,
-            title: Image.asset(
-              'assets/branding/gc_logo.webp',
-              width: 54,
-              height: 54,
-              fit: BoxFit.contain,
-            ),
+            title: const _GCTransparentLogo(size: 54),
             actions: [
               IconButton(tooltip: 'Search users', onPressed: widget.onOpenUserSearch,
                 icon: const Icon(Icons.search_rounded, color: GCApp.lilac)),
