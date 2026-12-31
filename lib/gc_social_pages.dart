@@ -14,6 +14,8 @@ import 'gc_social_models.dart';
 import 'gc_image_editor.dart';
 import 'gc_media_picker.dart';
 import 'gc_loading.dart';
+import 'gc_share_sheet.dart';
+import 'gc_share_router.dart';
 
 String _safeSocialText(String? value) {
   if (value == null || value.isEmpty) return '';
@@ -1191,6 +1193,30 @@ class _GCConversationPageState extends State<GCConversationPage> {
                               onTap: () => closeThen(() => _replyToMessage(message)),
                             ),
                             menuAction(
+                              icon: Icons.share_outlined,
+                              label: 'Share',
+                              onTap: () => closeThen(() {
+                                final body = message.body?.trim();
+                                final fallback = switch (message.type) {
+                                  GCMessageType.image => 'A photo was shared in GC.',
+                                  GCMessageType.video => 'A video was shared in GC.',
+                                  GCMessageType.gif => 'A GIF was shared in GC.',
+                                  GCMessageType.text => 'A message was shared in GC.',
+                                };
+                                unawaited(shareGCText(
+                                  title: 'Share GC message',
+                                  text: body == null || body.isEmpty ? fallback : body,
+                                ));
+                              }),
+                            ),
+                            menuAction(
+                              icon: Icons.forward_rounded,
+                              label: 'Forward',
+                              onTap: () => closeThen(() {
+                                unawaited(showGCForwardPicker(context, message: message));
+                              }),
+                            ),
+                            menuAction(
                               icon: Icons.push_pin_outlined,
                               label: isPinned ? 'Unpin' : 'Pin',
                               onTap: () => closeThen(() => _togglePin(message)),
@@ -1874,13 +1900,42 @@ class _GCConversationPageState extends State<GCConversationPage> {
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(color: Colors.white70, fontSize: 11)),
                                 ),
+                              if (message.isMedia && message.body?.startsWith('↪ Forwarded') == true)
+                                const Padding(
+                                  padding: EdgeInsets.only(bottom: 6),
+                                  child: Text('↪ Forwarded',
+                                    style: TextStyle(color: Colors.white60, fontSize: 10, fontWeight: FontWeight.w700)),
+                                ),
                               if (message.isMedia)
                                 _GCMediaMessage(message: message)
                               else
-                                Text(
-                                  message.body ?? '',
-                                  style: const TextStyle(color: Colors.white, height: 1.4),
-                                ),
+                                Builder(builder: (messageContext) {
+                                  final body = message.body ?? '';
+                                  final shareUri = GCShareLinkRouter.extract(body);
+                                  if (shareUri == null) {
+                                    return Text(
+                                      body,
+                                      style: const TextStyle(color: Colors.white, height: 1.4),
+                                    );
+                                  }
+                                  return InkWell(
+                                    onTap: () => unawaited(GCShareLinkRouter.open(
+                                      messageContext,
+                                      shareUri,
+                                      onOpenProfile: widget.onOpenProfile,
+                                    )),
+                                    borderRadius: BorderRadius.circular(5),
+                                    child: Text(
+                                      body,
+                                      style: TextStyle(
+                                        color: _accentColor,
+                                        height: 1.4,
+                                        decoration: TextDecoration.underline,
+                                        decorationColor: _accentColor.withValues(alpha: .65),
+                                      ),
+                                    ),
+                                  );
+                                }),
                               if (showMessageTime) ...[
                                 const SizedBox(height: 5),
                                 Row(mainAxisSize: MainAxisSize.min, children: [
