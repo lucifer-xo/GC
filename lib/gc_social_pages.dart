@@ -436,6 +436,10 @@ class _GCChatsPageState extends State<GCChatsPage> {
       inboxChannel = GCSocialBackend.watchInboxMessages((message) {
         if (!mounted) return;
         unawaited(reload());
+        if (message['_event'] == 'DELETE') {
+          unawaited(reload());
+          return;
+        }
         final senderId = message['sender_id'] as String?;
         final conversationId = message['conversation_id'] as String?;
         if (senderId != null &&
@@ -687,6 +691,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
   StreamSubscription<List<Map<String, dynamic>>>? themeSubscription;
   StreamSubscription<List<Map<String, dynamic>>>? pinnedSubscription;
   final Set<String> pinnedMessageIds = {};
+  final Set<String> locallyUnsentMessageIds = <String>{};
   Map<String, Map<String, int>> messageReactionCounts = {};
   Map<String, String> myMessageReactions = {};
   String _reactionSignature = '';
@@ -721,6 +726,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
       _onOtherTypingChanged,
     );
     _loadPreferences();
+    unawaited(_restoreCachedSharedTheme());
     _watchSharedTheme();
   }
 
@@ -772,27 +778,68 @@ class _GCConversationPageState extends State<GCConversationPage> {
     _broadcastTyping(false);
   }
 
+  Future<void> _restoreCachedSharedTheme() async {
+    final values = await GCSocialBackend.fetchCachedSharedChatTheme(
+      widget.conversation.id,
+    );
+    if (!mounted || values == null) return;
+    final path = values['background_path'] as String?;
+    String? url;
+    if (path != null) {
+      try {
+        url = await GCSocialBackend.createSharedChatBackgroundUrl(path);
+      } catch (_) {
+        // Keep the cached preset active even when offline.
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      chatTheme = values['preset'] as String? ?? 'default';
+      sharedBackgroundPath = path;
+      sharedBackgroundUrl = url;
+    });
+  }
+
   void _watchSharedTheme() {
     themeSubscription = GCSocialBackend.watchSharedChatTheme(widget.conversation.id).listen(
       (rows) async {
         if (!mounted) return;
         if (rows.isEmpty) {
-          setState(() { chatTheme = 'default'; sharedBackgroundPath = null; sharedBackgroundUrl = null; });
+          // Create one shared default row for both participants. Duplicate
+          // inserts are ignored, so an existing custom theme is never reset.
+          unawaited(
+            GCSocialBackend.ensureDefaultSharedChatTheme(widget.conversation.id)
+                .catchError((Object _) {}),
+          );
           return;
         }
         final values = rows.first;
+        final preset = values['preset'] as String? ?? 'default';
         final path = values['background_path'] as String?;
-        try {
-          final url = path == null ? null : await GCSocialBackend.createSharedChatBackgroundUrl(path);
-          if (!mounted) return;
-          setState(() {
-            chatTheme = values['preset'] as String? ?? 'default';
-            sharedBackgroundPath = path;
-            sharedBackgroundUrl = url;
-          });
-        } catch (_) { }
+        unawaited(GCSocialBackend.cacheSharedChatThemeLocally(
+          conversationId: widget.conversation.id,
+          preset: preset,
+          backgroundPath: path,
+          updatedAt: values['updated_at'] as String?,
+        ));
+        String? url;
+        if (path != null) {
+          try {
+            url = await GCSocialBackend.createSharedChatBackgroundUrl(path);
+          } catch (_) {
+            url = path == sharedBackgroundPath ? sharedBackgroundUrl : null;
+          }
+        }
+        if (!mounted) return;
+        setState(() {
+          chatTheme = preset;
+          sharedBackgroundPath = path;
+          sharedBackgroundUrl = url;
+        });
       },
-      onError: (_) {},
+      onError: (_) {
+        // The local cache remains active during network loss.
+      },
     );
   }
 
@@ -888,13 +935,13 @@ class _GCConversationPageState extends State<GCConversationPage> {
 
   String _messageDayLabel(DateTime value) {
     final local = value.toLocal();
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(local.year, local.month, local.day);
+    final day = DateUtils.dateOnly(local);
+    final today = DateUtils.dateOnly(DateTime.now());
+    if (DateUtils.isSameDay(day, today)) return 'Today';
+    final yesterday = today.subtract(const Duration(days: 1));
+    if (DateUtils.isSameDay(day, yesterday)) return 'Yesterday';
     final difference = today.difference(day).inDays;
-    if (difference == 0) return 'Today';
-    if (difference == 1) return 'Yesterday';
-    if (difference > 1 && difference < 7) {
+    if (difference >= 2 && difference <= 6) {
       const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
       return weekdays[local.weekday - 1];
     }
@@ -1049,7 +1096,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: [
-                              for (final emoji in const ['❤️', '😂', '😮', '😢', '💯', '✅', '＋'])
+                              for (final emoji in const ['❤️', '😂', '😮', '😢', '👍', '🙏', '🔥', '＋'])
                                 GestureDetector(
                                   onTap: emoji == '＋'
                                       ? () => closeThen(() => _showAllReactions(message))
@@ -1112,6 +1159,14 @@ class _GCConversationPageState extends State<GCConversationPage> {
                                 onTap: () => closeThen(() async {
                                   try {
                                     await GCSocialBackend.unsendMessage(message.id);
+                                    if (mounted) {
+                                      setState(() {
+                                        locallyUnsentMessageIds.add(message.id);
+                                        messageReactionCounts.remove(message.id);
+                                        myMessageReactions.remove(message.id);
+                                        pinnedMessageIds.remove(message.id);
+                                      });
+                                    }
                                   } catch (error) {
                                     if (mounted) setState(() => errorText = 'Could not unsend message: $error');
                                   }
@@ -1139,7 +1194,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
   }
 
   Future<void> _showAllReactions(GCMessage message) async {
-    const reactions = ['❤️', '😂', '😮', '😢', '👍', '🙏', '🔥', '💯', '✅', '🥳', '👏', '😍'];
+    const reactions = ['❤️', '😂', '😮', '😢', '👍', '🙏', '🔥'];
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: const Color(0xFF202127),
@@ -1607,7 +1662,9 @@ class _GCConversationPageState extends State<GCConversationPage> {
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator(color: Color(0xFFD8B4FE)));
                 }
-                final rows = snapshot.data!;
+                final rows = snapshot.data!
+                    .where((row) => !locallyUnsentMessageIds.contains(row['id'] as String))
+                    .toList(growable: false);
                 if (!_markingReadReceipts &&
                     currentId != null &&
                     rows.any((row) => row['sender_id'] != currentId && row['read_at'] == null)) {
@@ -1658,12 +1715,28 @@ class _GCConversationPageState extends State<GCConversationPage> {
                     final messageRow = displayRows[index];
                     final message = GCMessage.fromMap(messageRow);
                     final newerRow = index > 0 ? displayRows[index - 1] : null;
-                    final newerDate = newerRow == null ? null : DateTime.tryParse(newerRow['created_at'] as String? ?? '');
+                    final newerDate = newerRow == null
+                        ? null
+                        : DateTime.tryParse(newerRow['created_at'] as String? ?? '');
+                    final olderRow = index + 1 < displayRows.length
+                        ? displayRows[index + 1]
+                        : null;
+                    final olderDate = olderRow == null
+                        ? null
+                        : DateTime.tryParse(olderRow['created_at'] as String? ?? '');
+                    final messageDay = DateUtils.dateOnly(message.createdAt.toLocal());
                     final showDayDivider = newerDate == null ||
-                        newerDate.toLocal().year != message.createdAt.toLocal().year ||
-                        newerDate.toLocal().month != message.createdAt.toLocal().month ||
-                        newerDate.toLocal().day != message.createdAt.toLocal().day;
+                        !DateUtils.isSameDay(newerDate.toLocal(), messageDay);
                     final mine = message.senderId == currentId;
+                    final newerSameSender = newerRow != null &&
+                        newerRow['sender_id'] == message.senderId &&
+                        newerDate != null &&
+                        DateUtils.isSameDay(newerDate.toLocal(), messageDay);
+                    final olderSameSender = olderRow != null &&
+                        olderRow['sender_id'] == message.senderId &&
+                        olderDate != null &&
+                        DateUtils.isSameDay(olderDate.toLocal(), messageDay);
+                    final showMessageTime = !newerSameSender;
                     final replyRow = message.replyToId == null ? null : rowsById[message.replyToId];
                     final replyType = replyRow?['message_type'] as String? ?? 'text';
                     final replyPreview = switch (replyType) {
@@ -1691,15 +1764,15 @@ class _GCConversationPageState extends State<GCConversationPage> {
                         alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
                         child: Container(
                           constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .78),
-                          margin: const EdgeInsets.only(bottom: 9),
+                          margin: EdgeInsets.only(bottom: newerSameSender ? 3 : 9),
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
                             color: mine ? _outgoingColor : _incomingColor,
                             borderRadius: BorderRadius.only(
-                              topLeft: const Radius.circular(18),
-                              topRight: const Radius.circular(18),
-                              bottomLeft: Radius.circular(mine ? 18 : 5),
-                              bottomRight: Radius.circular(mine ? 5 : 18),
+                              topLeft: Radius.circular(!mine && olderSameSender ? 6 : 18),
+                              topRight: Radius.circular(mine && olderSameSender ? 6 : 18),
+                              bottomLeft: Radius.circular(!mine && newerSameSender ? 6 : 18),
+                              bottomRight: Radius.circular(mine && newerSameSender ? 6 : 18),
                             ),
                             border: Border.all(color: Colors.white.withValues(alpha: .055)),
                           ),
@@ -1753,35 +1826,37 @@ class _GCConversationPageState extends State<GCConversationPage> {
                                   ],
                                 ),
                               ],
-                              const SizedBox(height: 5),
-                              Row(mainAxisSize: MainAxisSize.min, children: [
-                                if (isPinned)
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 4),
-                                    child: Icon(Icons.push_pin_rounded, size: 11, color: _accentColor),
-                                  ),
-                                Text(
-                                  _messageTime(message.createdAt),
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: .58),
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                if (mine) ...[
-                                  const SizedBox(width: 6),
+                              if (showMessageTime) ...[
+                                const SizedBox(height: 5),
+                                Row(mainAxisSize: MainAxisSize.min, children: [
+                                  if (isPinned)
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 4),
+                                      child: Icon(Icons.push_pin_rounded, size: 11, color: _accentColor),
+                                    ),
                                   Text(
-                                    _messageReceiptLabel(messageRow),
+                                    _messageTime(message.createdAt),
                                     style: TextStyle(
-                                      color: messageRow['read_at'] != null
-                                          ? const Color(0xFFD8B4FE)
-                                          : Colors.white.withValues(alpha: .48),
-                                      fontSize: 9,
+                                      color: Colors.white.withValues(alpha: .58),
+                                      fontSize: 10,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
-                                ],
-                              ]),
+                                  if (mine) ...[
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      _messageReceiptLabel(messageRow),
+                                      style: TextStyle(
+                                        color: messageRow['read_at'] != null
+                                            ? const Color(0xFFD8B4FE)
+                                            : Colors.white.withValues(alpha: .48),
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ]),
+                              ],
                             ],
                           ),
                         ),
