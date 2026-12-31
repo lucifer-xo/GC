@@ -3146,6 +3146,16 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
     );
   }
 
+  Future<void> _shareViewedProfile(GCProfile value) async {
+    final link = GCShareLinks.profile(value.username).toString();
+    await showGCShareSheet(
+      context,
+      title: 'Share ${value.fullName}',
+      text: 'Find ${value.fullName} on GC: ${value.handle}\n$link',
+      link: link,
+    );
+  }
+
   Future<void> loadProfile() async {
     try {
       final loaded = await GCBackend.fetchPublicProfile(widget.username);
@@ -3187,6 +3197,12 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
         backgroundColor: GCApp.background,
         title: const Text('Profile'),
         actions: [
+          if (profile != null)
+            IconButton(
+              tooltip: 'Share profile',
+              onPressed: () => _shareViewedProfile(profile!),
+              icon: const Icon(Icons.share_outlined, color: GCApp.lilac),
+            ),
           if (profile != null && profile!.id != GCBackend.currentUser?.id)
             PopupMenuButton<String>(
               tooltip: 'Profile options',
@@ -3412,12 +3428,12 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _shareProfile() async {
-    await Clipboard.setData(
-      ClipboardData(text: 'Find me on GC: ${widget.profile.handle}'),
-    );
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Profile handle copied.')),
+    final link = GCShareLinks.profile(widget.profile.username).toString();
+    await showGCShareSheet(
+      context,
+      title: 'Share your GC profile',
+      text: 'Find me on GC: ${widget.profile.handle}\n$link',
+      link: link,
     );
   }
 
@@ -3445,6 +3461,11 @@ class _ProfilePageState extends State<ProfilePage> {
                     letterSpacing: -0.3,
                   ),
                 ),
+              ),
+              IconButton(
+                tooltip: 'Share profile',
+                onPressed: _shareProfile,
+                icon: const Icon(Icons.share_outlined, color: GCApp.lilac),
               ),
               IconButton(
                 tooltip: 'Create post or reel',
