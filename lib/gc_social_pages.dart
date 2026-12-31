@@ -1201,7 +1201,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
   }
 
   Future<void> _showAllReactions(GCMessage message) async {
-    const reactions = ['❤️', '😂', '😮', '😢', '👍', '🙏', '🔥'];
+    const reactions = ['❤️', '😂', '😮', '😢', '👍', '🙏', '🔥', '💯', '✅', '🥳', '👏', '😍'];
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: const Color(0xFF202127),
@@ -1817,7 +1817,11 @@ class _GCConversationPageState extends State<GCConversationPage> {
                                   runSpacing: 4,
                                   children: [
                                     for (final entry in reactions.entries)
-                                      Container(
+                                      GestureDetector(
+                                        onTap: savingMessageAction
+                                            ? null
+                                            : () => _toggleReaction(message, entry.key),
+                                        child: Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                         decoration: BoxDecoration(
                                           color: Colors.black.withValues(alpha: .2),
@@ -1830,6 +1834,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
                                         ),
                                         child: Text('${entry.key} ${entry.value}',
                                           style: const TextStyle(fontSize: 11, color: Colors.white)),
+                                        ),
                                       ),
                                   ],
                                 ),
