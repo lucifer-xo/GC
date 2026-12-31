@@ -228,13 +228,18 @@ class GCContentBackend {
     }
   }
 
+  static Future<File> _reelThumbnailCacheFile(String mediaPath) async {
+    final root = await getApplicationSupportDirectory();
+    final directory = Directory('${root.path}/gc_reel_thumbnail_cache');
+    if (!await directory.exists()) await directory.create(recursive: true);
+    final key = base64Url.encode(utf8.encode(mediaPath)).replaceAll('=', '');
+    return File('${directory.path}/$key.jpg');
+  }
+
   static Future<File?> cachedReelThumbnailFile(String mediaPath) async {
     try {
-      final root = await getApplicationSupportDirectory();
-      final directory = Directory('${root.path}/gc_reel_thumbnail_cache');
-      if (!await directory.exists()) await directory.create(recursive: true);
-      final key = base64Url.encode(utf8.encode(mediaPath)).replaceAll('=', '');
-      final target = File('${directory.path}/$key.jpg');
+      final directory = await _reelThumbnailCacheFile(mediaPath);
+      final target = directory;
       if (await target.exists() && await target.length() > 0) return target;
 
       final localVideo = await existingCachedMediaFile(mediaPath, reel: true);
@@ -282,8 +287,8 @@ class GCContentBackend {
         final media = await existingCachedMediaFile(item.mediaPath!, reel: item.isReel);
         if (media != null && await media.exists()) await media.delete();
         if (item.isReel) {
-          final thumb = await cachedReelThumbnailFile(item.mediaPath!);
-          if (thumb != null && await thumb.exists()) await thumb.delete();
+          final thumb = await _reelThumbnailCacheFile(item.mediaPath!);
+          if (await thumb.exists()) await thumb.delete();
         }
       }
     } catch (_) {
