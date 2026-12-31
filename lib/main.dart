@@ -20,9 +20,12 @@ import 'gc_media_picker.dart';
 import 'gc_story_pages.dart';
 import 'gc_safety_pages.dart';
 import 'gc_loading.dart';
+import 'gc_share_sheet.dart';
+import 'gc_share_router.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  GCAppLinkService.start();
 
   // Restore Supabase's local session before building the first screen. Firebase
   // setup runs after the first frame so an offline install never waits on FCM.
@@ -1385,8 +1388,38 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   int selectedIndex = 1;
   int chatsRefreshVersion = 0;
+  StreamSubscription<Uri>? _shareLinkSubscription;
+  String? _lastHandledShareLink;
 
   final List<Map<String, dynamic>> chats = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _shareLinkSubscription = GCAppLinkService.stream.listen(_handleShareLink);
+    final pending = GCAppLinkService.takePending();
+    if (pending != null) _handleShareLink(pending);
+  }
+
+  void _handleShareLink(Uri uri) {
+    if (uri.scheme != 'gc' || uri.host != 'share') return;
+    if (_lastHandledShareLink == uri.toString()) return;
+    _lastHandledShareLink = uri.toString();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(GCShareLinkRouter.open(
+        context,
+        uri,
+        onOpenProfile: openPublicProfile,
+      ));
+    });
+  }
+
+  @override
+  void dispose() {
+    _shareLinkSubscription?.cancel();
+    super.dispose();
+  }
 
   void openChat(Map<String, dynamic> chat) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => ConversationPage(chat: chat)))
