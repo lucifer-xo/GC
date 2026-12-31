@@ -22,18 +22,20 @@ import 'gc_safety_pages.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Supabase must be ready (and any saved session restored) before the first
-  // screen is built, because AuthGate decides what to show from the real session.
+  // Restore Supabase's local session before building the first screen. Firebase
+  // setup runs after the first frame so an offline install never waits on FCM.
   await GCBackend.init();
+  runApp(const GCApp());
+  unawaited(_initializePushNotifications());
+}
+
+Future<void> _initializePushNotifications() async {
   try {
     await Firebase.initializeApp();
     await GCPushNotifications.initialize();
   } catch (error) {
-    // The app remains usable if Firebase is not configured on this build.
     debugPrint('GC push notifications are unavailable: $error');
   }
-
-  runApp(const GCApp());
 }
 
 class GCApp extends StatelessWidget {
@@ -59,11 +61,59 @@ class GCApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const AuthGate(),
+      home: const GCLaunchSplash(),
     );
   }
 }
 
+
+class GCLaunchSplash extends StatefulWidget {
+  const GCLaunchSplash({super.key});
+
+  @override
+  State<GCLaunchSplash> createState() => _GCLaunchSplashState();
+}
+
+class _GCLaunchSplashState extends State<GCLaunchSplash> {
+  Timer? _timer;
+  bool _showApp = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(const Duration(milliseconds: 1100), () {
+      if (mounted) setState(() => _showApp = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 360),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      child: _showApp
+          ? const AuthGate(key: ValueKey('gc-auth-gate'))
+          : Scaffold(
+              key: const ValueKey('gc-brand-splash'),
+              backgroundColor: Colors.black,
+              body: SizedBox.expand(
+                child: Image.asset(
+                  'assets/branding/gc_splash.webp',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
+                ),
+              ),
+            ),
+    );
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Authentication
@@ -224,17 +274,31 @@ class _AuthGateState extends State<AuthGate> {
 
   Future<void> _loadProfile(String userId) async {
     final loadId = ++_loadId;
+    GCProfile? cached;
     try {
-      final profile = await GCBackend.fetchProfile(userId);
+      cached = await GCBackend.fetchCachedProfileForStartup(userId);
+      if (!mounted || loadId != _loadId) return;
+      if (cached != null) {
+        // Use the last known account immediately while the server refreshes.
+        setState(() {
+          _profile = cached;
+          _stage = _GateStage.ready;
+        });
+      }
+
+      final profile = await GCBackend.fetchProfile(userId)
+          .timeout(const Duration(seconds: 8));
       if (!mounted || loadId != _loadId) return;
       setState(() {
         _profile = profile;
         _stage = profile == null ? _GateStage.needsProfile : _GateStage.ready;
       });
-    } on GCException catch (error) {
-      if (!mounted || loadId != _loadId) return;
+    } catch (error) {
+      if (!mounted || loadId != _loadId || cached != null) return;
       setState(() {
-        _errorMessage = error.message;
+        _errorMessage = error is GCException
+            ? error.message
+            : 'GC could not reach the server. Check your connection and try again.';
         _stage = _GateStage.loadError;
       });
     }
@@ -359,15 +423,11 @@ class _GateMessagePage extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  'GC',
-                  style: TextStyle(
-                    color: GCApp.lilac,
-                    fontSize: 44,
-                    fontWeight: FontWeight.w900,
-                    fontStyle: FontStyle.italic,
-                    letterSpacing: -2,
-                  ),
+                Image.asset(
+                  'assets/branding/gc_logo.webp',
+                  width: 86,
+                  height: 86,
+                  fit: BoxFit.contain,
                 ),
                 const SizedBox(height: 28),
                 if (busy)
@@ -465,15 +525,11 @@ class _AuthScaffold extends StatelessWidget {
                       else
                         const SizedBox(width: 48),
                       const Spacer(),
-                      const Text(
-                        'GC',
-                        style: TextStyle(
-                          color: GCApp.lilac,
-                          fontSize: 25,
-                          fontWeight: FontWeight.w900,
-                          fontStyle: FontStyle.italic,
-                          letterSpacing: -1.2,
-                        ),
+                      Image.asset(
+                        'assets/branding/gc_logo.webp',
+                        width: 40,
+                        height: 40,
+                        fit: BoxFit.contain,
                       ),
                       const Spacer(),
                       const SizedBox(width: 48),
@@ -1504,10 +1560,12 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
             surfaceTintColor: Colors.transparent,
             toolbarHeight: 66,
             titleSpacing: 20,
-            title: const Text('GC', style: TextStyle(
-              fontSize: 38, fontWeight: FontWeight.w900,
-              fontStyle: FontStyle.italic, color: GCApp.lilac, letterSpacing: -2,
-            )),
+            title: Image.asset(
+              'assets/branding/gc_logo.webp',
+              width: 54,
+              height: 54,
+              fit: BoxFit.contain,
+            ),
             actions: [
               IconButton(tooltip: 'Search users', onPressed: widget.onOpenUserSearch,
                 icon: const Icon(Icons.search_rounded, color: GCApp.lilac)),
