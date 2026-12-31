@@ -1,6 +1,7 @@
 /// Supabase operations for GC's friend and direct-message features.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
