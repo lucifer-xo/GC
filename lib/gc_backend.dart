@@ -242,6 +242,12 @@ class GCBackend {
     }
   }
 
+  /// Reads a saved profile without requiring a network connection. AuthGate
+  /// uses this before its bounded remote refresh during startup.
+  static Future<GCProfile?> fetchCachedProfileForStartup(String userId) {
+    return _readProfileLocally(userId);
+  }
+
   static Future<GCProfile?> fetchProfile(String userId) async {
     try {
       final profile = await _guard(() async {
