@@ -387,50 +387,130 @@ class GCSocialBackend {
         .eq('conversation_id', conversationId);
   }
 
+  static Future<File> _inboxCacheFile() async {
+    final root = await getApplicationSupportDirectory();
+    final directory = Directory('${root.path}/gc_social_cache');
+    if (!await directory.exists()) await directory.create(recursive: true);
+    return File('${directory.path}/inbox_$_userId.json');
+  }
+
+  static Future<List<GCConversation>?> fetchCachedConversations() async {
+    try {
+      final file = await _inboxCacheFile();
+      if (!await file.exists()) return null;
+      final rows = jsonDecode(await file.readAsString()) as List<dynamic>;
+      return rows.map((row) => GCConversation.fromMap(
+        Map<String, dynamic>.from(row as Map),
+      )).toList(growable: false);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> _saveCachedConversations(List<GCConversation> items) async {
+    try {
+      final file = await _inboxCacheFile();
+      await file.writeAsString(jsonEncode(items.map((item) => {
+        'id': item.id,
+        'user_low': item.userLow,
+        'user_high': item.userHigh,
+        'created_at': item.createdAt.toIso8601String(),
+        'last_message_preview': item.lastMessagePreview,
+        'last_message_at': item.lastMessageAt?.toIso8601String(),
+      }).toList()), flush: true);
+    } catch (_) {
+      // Inbox caching is best-effort.
+    }
+  }
+
+  static Future<File> _messageCacheFile(String conversationId) async {
+    final root = await getApplicationSupportDirectory();
+    final directory = Directory('${root.path}/gc_message_cache');
+    if (!await directory.exists()) await directory.create(recursive: true);
+    return File('${directory.path}/$conversationId.json');
+  }
+
+  static Future<List<Map<String, dynamic>>?> fetchCachedMessages(
+    String conversationId,
+  ) async {
+    try {
+      final file = await _messageCacheFile(conversationId);
+      if (!await file.exists()) return null;
+      final rows = jsonDecode(await file.readAsString()) as List<dynamic>;
+      return rows.map((row) => Map<String, dynamic>.from(row as Map))
+          .toList(growable: false);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> _saveCachedMessages(
+    String conversationId,
+    List<Map<String, dynamic>> rows,
+  ) async {
+    try {
+      final file = await _messageCacheFile(conversationId);
+      // Keep the most recent 100 messages to cap storage on low-end devices.
+      await file.writeAsString(jsonEncode(rows.take(100).toList()), flush: true);
+    } catch (_) {
+      // A cache failure must not interrupt live messaging.
+    }
+  }
+
   static Future<List<GCConversation>> fetchConversations() async {
-    final memberships = await _client
-        .from('gc_conversation_members')
-        .select('conversation:gc_conversations!inner(id,user_low,user_high,created_at)')
-        .eq('user_id', _userId);
-    final conversations = memberships
-        .map((row) => Map<String, dynamic>.from(row['conversation'] as Map))
-        .toList(growable: true);
-    if (conversations.isEmpty) return const [];
+    try {
+      final memberships = await _client
+          .from('gc_conversation_members')
+          .select('conversation:gc_conversations!inner(id,user_low,user_high,created_at)')
+          .eq('user_id', _userId);
+      final conversations = memberships
+          .map((row) => Map<String, dynamic>.from(row['conversation'] as Map))
+          .toList(growable: true);
+      if (conversations.isEmpty) {
+        await _saveCachedConversations(const []);
+        return const [];
+      }
 
-    final ids = conversations.map((row) => row['id'] as String).toList();
-    final messageRows = await _client
-        .from('gc_messages')
-        .select('conversation_id,body,message_type,created_at')
-        .inFilter('conversation_id', ids)
-        .order('created_at', ascending: false);
+      final ids = conversations.map((row) => row['id'] as String).toList();
+      final messageRows = await _client
+          .from('gc_messages')
+          .select('conversation_id,body,message_type,created_at')
+          .inFilter('conversation_id', ids)
+          .order('created_at', ascending: false);
 
-    final latestByConversation = <String, Map<String, dynamic>>{};
-    for (final message in messageRows) {
-      final id = message['conversation_id'] as String;
-      latestByConversation.putIfAbsent(id, () => Map<String, dynamic>.from(message));
+      final latestByConversation = <String, Map<String, dynamic>>{};
+      for (final message in messageRows) {
+        final id = message['conversation_id'] as String;
+        latestByConversation.putIfAbsent(id, () => Map<String, dynamic>.from(message));
+      }
+
+      final active = <GCConversation>[];
+      for (final row in conversations) {
+        final latest = latestByConversation[row['id'] as String];
+        if (latest == null) continue;
+        final type = latest['message_type'] as String? ?? 'text';
+        final body = latest['body'] as String?;
+        final preview = switch (type) {
+          'image' => 'Photo',
+          'gif' => 'GIF',
+          'video' => 'Video',
+          _ => body ?? 'Message',
+        };
+        active.add(GCConversation.fromMap({
+          ...row,
+          'last_message_preview': preview,
+          'last_message_at': latest['created_at'],
+        }));
+      }
+      active.sort((a, b) =>
+          (b.lastMessageAt ?? b.createdAt).compareTo(a.lastMessageAt ?? a.createdAt));
+      await _saveCachedConversations(active);
+      return active;
+    } catch (_) {
+      final cached = await fetchCachedConversations();
+      if (cached != null) return cached;
+      rethrow;
     }
-
-    final active = <GCConversation>[];
-    for (final row in conversations) {
-      final latest = latestByConversation[row['id'] as String];
-      if (latest == null) continue;
-      final type = latest['message_type'] as String? ?? 'text';
-      final body = latest['body'] as String?;
-      final preview = switch (type) {
-        'image' => 'Photo',
-        'gif' => 'GIF',
-        'video' => 'Video',
-        _ => body ?? 'Message',
-      };
-      active.add(GCConversation.fromMap({
-        ...row,
-        'last_message_preview': preview,
-        'last_message_at': latest['created_at'],
-      }));
-    }
-    active.sort((a, b) =>
-        (b.lastMessageAt ?? b.createdAt).compareTo(a.lastMessageAt ?? a.createdAt));
-    return active;
   }
 
   static Future<List<GCMessage>> fetchMessages(
@@ -715,11 +795,72 @@ class GCSocialBackend {
 
   static Stream<List<Map<String, dynamic>>> watchMessages(
     String conversationId,
-  ) {
-    return _client
-        .from('gc_messages')
-        .stream(primaryKey: ['id'])
-        .eq('conversation_id', conversationId)
-        .order('created_at', ascending: false);
+  ) async* {
+    final cached = await fetchCachedMessages(conversationId);
+    if (cached != null) yield cached;
+
+    try {
+      await for (final rows in _client
+          .from('gc_messages')
+          .stream(primaryKey: ['id'])
+          .eq('conversation_id', conversationId)
+          .order('created_at', ascending: false)) {
+        final normalized = rows
+            .map((row) => Map<String, dynamic>.from(row))
+            .toList(growable: false);
+        unawaited(_saveCachedMessages(conversationId, normalized));
+        yield normalized;
+      }
+    } catch (_) {
+      // If a previous copy exists, keep it visible offline instead of
+      // replacing the open conversation with an endless loading state.
+      if (cached == null) rethrow;
+    }
+  }
+
+  static Future<File> _chatMediaCacheFile(String path) async {
+    final root = await getApplicationSupportDirectory();
+    final directory = Directory('${root.path}/gc_chat_media_cache');
+    if (!await directory.exists()) await directory.create(recursive: true);
+    final key = base64Url.encode(utf8.encode(path)).replaceAll('=', '');
+    final extension = path.contains('.')
+        ? path.split('.').last.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '')
+        : 'bin';
+    return File('${directory.path}/$key.$extension');
+  }
+
+  static Future<File?> existingCachedMessageMediaFile(String path) async {
+    try {
+      final file = await _chatMediaCacheFile(path);
+      return await file.exists() && await file.length() > 0 ? file : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<File?> cachedMessageMediaFile(String path) async {
+    try {
+      final existing = await existingCachedMessageMediaFile(path);
+      if (existing != null) return existing;
+      final file = await _chatMediaCacheFile(path);
+      final url = await createMediaUrl(path);
+      final client = HttpClient();
+      try {
+        final request = await client.getUrl(Uri.parse(url));
+        final response = await request.close();
+        if (response.statusCode != HttpStatus.ok) {
+          throw HttpException('Chat media download failed: ${response.statusCode}');
+        }
+        final temporary = File('${file.path}.tmp');
+        await response.pipe(temporary.openWrite());
+        if (await file.exists()) await file.delete();
+        await temporary.rename(file.path);
+      } finally {
+        client.close(force: true);
+      }
+      return file;
+    } catch (_) {
+      return null;
+    }
   }
 }
