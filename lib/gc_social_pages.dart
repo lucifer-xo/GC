@@ -430,7 +430,7 @@ class _GCChatsPageState extends State<GCChatsPage> {
   void initState() {
     super.initState();
     conversations = GCBackend.isReady
-        ? GCSocialBackend.fetchConversations()
+        ? _loadCachedInboxThenRefresh()
         : Future.value(<GCConversation>[]);
     if (GCBackend.isReady) {
       inboxChannel = GCSocialBackend.watchInboxMessages((message) {
@@ -449,6 +449,25 @@ class _GCChatsPageState extends State<GCChatsPage> {
           unawaited(_showMissedMessage(message));
         }
       });
+    }
+  }
+
+  Future<List<GCConversation>> _loadCachedInboxThenRefresh() async {
+    final cached = await GCSocialBackend.fetchCachedConversations();
+    if (cached != null) {
+      unawaited(_refreshInboxInBackground());
+      return cached;
+    }
+    return GCSocialBackend.fetchConversations();
+  }
+
+  Future<void> _refreshInboxInBackground() async {
+    try {
+      final latest = await GCSocialBackend.fetchConversations();
+      if (!mounted) return;
+      setState(() => conversations = Future<List<GCConversation>>.value(latest));
+    } catch (_) {
+      // Keep the last cached inbox visible while offline.
     }
   }
 
