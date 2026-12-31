@@ -1409,15 +1409,18 @@ class _GCProfileContentState extends State<GCProfileContent> {
             return _GCProfileGridTile(
               item: item,
               isPinned: isPinned,
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => GCContentDetailPage(
-                  item: item,
-                  currentUserId: widget.currentUserId,
-                  isPinned: isPinned,
-                  profilePinControls: widget.profileId == widget.currentUserId,
-                  onProfilePinChanged: _refreshProfileContent,
-                ),
-              )),
+              onTap: () async {
+                await Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => GCContentDetailPage(
+                    item: item,
+                    currentUserId: widget.currentUserId,
+                    isPinned: isPinned,
+                    profilePinControls: widget.profileId == widget.currentUserId,
+                    onProfilePinChanged: _refreshProfileContent,
+                  ),
+                ));
+                if (mounted) _refreshProfileContent();
+              },
             );
           },
         );
@@ -1614,6 +1617,12 @@ class _GCReelsFeedState extends State<GCReelsFeed> {
       });
     }
     try {
+      if (!widget.followingOnly) {
+        final cached = await GCContentBackend.fetchCachedFeed(contentType: 'reel');
+        if (cached != null && mounted && generation == _loadGeneration) {
+          setState(() { _reels = cached; _loading = false; });
+        }
+      }
       final authorIds = widget.followingOnly
           ? await GCSocialBackend.fetchFollowingUserIds()
           : null;
