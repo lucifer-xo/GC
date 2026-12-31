@@ -726,7 +726,6 @@ class _GCConversationPageState extends State<GCConversationPage> {
       _onOtherTypingChanged,
     );
     _loadPreferences();
-    unawaited(_restoreCachedSharedTheme());
     _watchSharedTheme();
   }
 
@@ -801,6 +800,14 @@ class _GCConversationPageState extends State<GCConversationPage> {
   }
 
   void _watchSharedTheme() {
+    unawaited(_startWatchingSharedTheme());
+  }
+
+  Future<void> _startWatchingSharedTheme() async {
+    // Apply local state first. Only then attach the remote stream, preventing
+    // a slow cache read from overwriting a newer server theme event.
+    await _restoreCachedSharedTheme();
+    if (!mounted) return;
     themeSubscription = GCSocialBackend.watchSharedChatTheme(widget.conversation.id).listen(
       (rows) async {
         if (!mounted) return;
