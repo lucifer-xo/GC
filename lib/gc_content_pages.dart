@@ -1658,6 +1658,16 @@ class _GCReelsFeedState extends State<GCReelsFeed> {
         itemBuilder: (context, index) => _GCReelPlayer(
           item: _reels[index],
           isActive: widget.isActive && index == _activeIndex,
+          currentUserId: widget.currentUserId,
+          onDeleted: () {
+            if (!mounted) return;
+            setState(() {
+              _reels = _reels.where((reel) => reel.id != _reels[index].id).toList();
+              _activeIndex = _reels.isEmpty
+                  ? 0
+                  : _activeIndex.clamp(0, _reels.length - 1);
+            });
+          },
         ),
       ),
     );
@@ -1667,7 +1677,14 @@ class _GCReelsFeedState extends State<GCReelsFeed> {
 class _GCReelPlayer extends StatefulWidget {
   final GCContentItem item;
   final bool isActive;
-  const _GCReelPlayer({required this.item, required this.isActive});
+  final String currentUserId;
+  final VoidCallback onDeleted;
+  const _GCReelPlayer({
+    required this.item,
+    required this.isActive,
+    required this.currentUserId,
+    required this.onDeleted,
+  });
   @override
   State<_GCReelPlayer> createState() => _GCReelPlayerState();
 }
@@ -1723,6 +1740,38 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
   Future<void> _share() async {
     await Clipboard.setData(ClipboardData(text: widget.item.caption));
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reel caption copied.')));
+  }
+
+  Future<void> _deleteReel() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _contentSurface,
+        title: const Text('Delete this reel?'),
+        content: const Text('This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete', style: TextStyle(color: Color(0xFFFF8A9A))),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await GCContentBackend.deleteContent(widget.item);
+      if (mounted) widget.onDeleted();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not delete this reel: $error')),
+        );
+      }
+    }
   }
 
   Future<void> _init() async {
@@ -1832,6 +1881,29 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
           label: Text(_completed ? 'Rewatch' : 'Play reel'),
           style: FilledButton.styleFrom(backgroundColor: Colors.black.withValues(alpha: .65)),
         ))),
+      if (widget.item.userId == widget.currentUserId)
+        Positioned(
+          right: 10,
+          top: 16,
+          child: PopupMenuButton<String>(
+            tooltip: 'Reel options',
+            color: _contentSurface,
+            onSelected: (value) {
+              if (value == 'delete') unawaited(_deleteReel());
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem<String>(
+                value: 'delete',
+                child: Row(children: [
+                  Icon(Icons.delete_outline_rounded, color: Color(0xFFFF8A9A)),
+                  SizedBox(width: 8),
+                  Text('Delete reel'),
+                ]),
+              ),
+            ],
+            icon: const Icon(Icons.more_horiz_rounded, color: Colors.white),
+          ),
+        ),
       Positioned(left: 16, right: 78, bottom: 24, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('@${widget.item.username}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, shadows: [Shadow(color: Colors.black, blurRadius: 6)])),
         if (widget.item.caption.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 7), child: Text(widget.item.caption, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(shadows: [Shadow(color: Colors.black, blurRadius: 6)]))),
