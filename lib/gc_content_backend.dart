@@ -685,7 +685,14 @@ class GCContentBackend {
   }
 
   static Future<void> deleteContent(GCContentItem item) async {
-    await _client.from('gc_content_posts').delete().eq('id', item.id).eq('user_id', _userId);
+    final deleted = await _client.from('gc_content_posts')
+        .delete()
+        .eq('id', item.id)
+        .eq('user_id', _userId)
+        .select('id');
+    if (deleted.isEmpty) {
+      throw StateError('This content was not found or is no longer yours to delete.');
+    }
     // The database deletion is the source of truth. Media cleanup is best-effort
     // so a storage hiccup cannot make a successful deletion look unsuccessful.
     if (item.mediaPath != null) {
