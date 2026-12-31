@@ -14,6 +14,7 @@ import 'gc_media_picker.dart';
 import 'gc_social_backend.dart';
 import 'gc_safety_pages.dart';
 import 'gc_loading.dart';
+import 'gc_share_sheet.dart';
 
 const _contentBg = Color(0xFF090912);
 const _contentSurface = Color(0xFF171625);
@@ -1018,6 +1019,24 @@ class _GCContentCardState extends State<GCContentCard> with AutomaticKeepAliveCl
     }
   }
 
+  Future<void> _shareItem() async {
+    final link = (_item.isReel
+        ? GCShareLinks.reel(_item.id)
+        : GCShareLinks.post(_item.id)).toString();
+    final kind = _item.isReel ? 'reel' : 'post';
+    final text = [
+      '${_item.fullName} (@${_item.username}) shared a $kind on GC.',
+      if (_item.caption.isNotEmpty) _item.caption,
+      link,
+    ].join('\n\n');
+    await showGCShareSheet(
+      context,
+      title: 'Share $kind',
+      text: text,
+      link: link,
+    );
+  }
+
   Future<void> _comments() async {
     await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => GCCommentsPage(item: _item)));
     if (mounted) {
@@ -1181,7 +1200,11 @@ class _GCContentCardState extends State<GCContentCard> with AutomaticKeepAliveCl
           Text(_item.likeCount.toString(), style: const TextStyle(color: Colors.white60, fontSize: 12)),
           IconButton(onPressed: _comments, icon: const Icon(Icons.mode_comment_outlined, color: Colors.white70)),
           Text(_item.commentCount.toString(), style: const TextStyle(color: Colors.white60, fontSize: 12)),
-          IconButton(onPressed: () async { await Clipboard.setData(ClipboardData(text: _item.caption)); if (!context.mounted) return; ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Caption copied.'))); }, icon: const Icon(Icons.send_outlined, color: Colors.white70)),
+          IconButton(
+            tooltip: 'Share ${_item.isReel ? 'reel' : 'post'}',
+            onPressed: _shareItem,
+            icon: const Icon(Icons.share_outlined, color: Colors.white70),
+          ),
           const Spacer(),
           IconButton(onPressed: _bookmark, icon: Icon(_item.bookmarkedByMe ? Icons.bookmark : Icons.bookmark_border, color: _item.bookmarkedByMe ? _contentAccent : Colors.white70)),
         ])),
@@ -1772,8 +1795,18 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
   }
 
   Future<void> _share() async {
-    await Clipboard.setData(ClipboardData(text: widget.item.caption));
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reel caption copied.')));
+    final link = GCShareLinks.reel(widget.item.id).toString();
+    final text = [
+      '@${widget.item.username} shared a reel on GC.',
+      if (widget.item.caption.isNotEmpty) widget.item.caption,
+      link,
+    ].join('\n\n');
+    await showGCShareSheet(
+      context,
+      title: 'Share reel',
+      text: text,
+      link: link,
+    );
   }
 
   Future<void> _deleteReel() async {
