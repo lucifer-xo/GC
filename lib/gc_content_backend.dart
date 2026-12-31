@@ -238,8 +238,8 @@ class GCContentBackend {
 
   static Future<File?> cachedReelThumbnailFile(String mediaPath) async {
     try {
-      final directory = await _reelThumbnailCacheFile(mediaPath);
-      final target = directory;
+      final target = await _reelThumbnailCacheFile(mediaPath);
+      final thumbnailDirectory = target.parent;
       if (await target.exists() && await target.length() > 0) return target;
 
       final localVideo = await existingCachedMediaFile(mediaPath, reel: true);
@@ -247,7 +247,7 @@ class GCContentBackend {
           await createMediaUrl(mediaPath, reel: true);
       final generatedPath = await VideoThumbnail.thumbnailFile(
         video: source,
-        thumbnailPath: directory.path,
+        thumbnailPath: thumbnailDirectory.path,
         imageFormat: ImageFormat.JPEG,
         maxWidth: 480,
         quality: 76,
