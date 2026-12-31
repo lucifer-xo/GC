@@ -706,6 +706,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
   String chatTheme = 'default';
   String? sharedBackgroundPath;
   String? sharedBackgroundUrl;
+  File? sharedBackgroundFile;
   late final TextEditingController nicknameController;
   bool detailsExpanded = false;
   late Stream<List<Map<String, dynamic>>> messages;
@@ -804,12 +805,16 @@ class _GCConversationPageState extends State<GCConversationPage> {
     );
     if (!mounted || values == null) return;
     final path = values['background_path'] as String?;
+    File? file;
     String? url;
     if (path != null) {
-      try {
-        url = await GCSocialBackend.createSharedChatBackgroundUrl(path);
-      } catch (_) {
-        // Keep the cached preset active even when offline.
+      file = await GCSocialBackend.existingCachedSharedChatBackgroundFile(path);
+      if (file == null) {
+        try {
+          url = await GCSocialBackend.createSharedChatBackgroundUrl(path);
+        } catch (_) {
+          // The cached preset still works without its image.
+        }
       }
     }
     if (!mounted) return;
@@ -817,6 +822,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
       chatTheme = values['preset'] as String? ?? 'default';
       sharedBackgroundPath = path;
       sharedBackgroundUrl = url;
+      sharedBackgroundFile = file;
     });
   }
 
@@ -839,6 +845,14 @@ class _GCConversationPageState extends State<GCConversationPage> {
             GCSocialBackend.ensureDefaultSharedChatTheme(widget.conversation.id)
                 .catchError((Object _) {}),
           );
+          if (chatTheme != 'default' || sharedBackgroundPath != null) {
+            setState(() {
+              chatTheme = 'default';
+              sharedBackgroundPath = null;
+              sharedBackgroundUrl = null;
+              sharedBackgroundFile = null;
+            });
+          }
           return;
         }
         final values = rows.first;
@@ -850,12 +864,16 @@ class _GCConversationPageState extends State<GCConversationPage> {
           backgroundPath: path,
           updatedAt: values['updated_at'] as String?,
         ));
+        File? file;
         String? url;
         if (path != null) {
-          try {
-            url = await GCSocialBackend.createSharedChatBackgroundUrl(path);
-          } catch (_) {
-            url = path == sharedBackgroundPath ? sharedBackgroundUrl : null;
+          file = await GCSocialBackend.cachedSharedChatBackgroundFile(path);
+          if (file == null) {
+            try {
+              url = await GCSocialBackend.createSharedChatBackgroundUrl(path);
+            } catch (_) {
+              url = path == sharedBackgroundPath ? sharedBackgroundUrl : null;
+            }
           }
         }
         if (!mounted) return;
@@ -863,6 +881,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
           chatTheme = preset;
           sharedBackgroundPath = path;
           sharedBackgroundUrl = url;
+          sharedBackgroundFile = file ?? (path == sharedBackgroundPath ? sharedBackgroundFile : null);
         });
       },
       onError: (_) {
@@ -936,8 +955,15 @@ class _GCConversationPageState extends State<GCConversationPage> {
         preset: chatTheme,
         backgroundPath: path,
       );
-      final url = await GCSocialBackend.createSharedChatBackgroundUrl(path);
-      if (mounted) setState(() { sharedBackgroundPath = path; sharedBackgroundUrl = url; });
+      final file = await GCSocialBackend.cacheSharedChatBackgroundBytes(path, editedBytes);
+      final url = file == null
+          ? await GCSocialBackend.createSharedChatBackgroundUrl(path)
+          : null;
+      if (mounted) setState(() {
+        sharedBackgroundPath = path;
+        sharedBackgroundUrl = url;
+        sharedBackgroundFile = file;
+      });
     } catch (e) {
       if (mounted) setState(() => errorText = 'Could not save shared chat background: $e');
     } finally {
@@ -1484,7 +1510,11 @@ class _GCConversationPageState extends State<GCConversationPage> {
                       preset: chatTheme,
                       backgroundPath: null,
                     );
-                    if (mounted) setState(() { sharedBackgroundPath = null; sharedBackgroundUrl = null; });
+                    if (mounted) setState(() {
+                      sharedBackgroundPath = null;
+                      sharedBackgroundUrl = null;
+                      sharedBackgroundFile = null;
+                    });
                   } catch (e) {
                     if (mounted) setState(() => errorText = 'Could not remove background: $e');
                   }
@@ -1709,11 +1739,15 @@ class _GCConversationPageState extends State<GCConversationPage> {
                   return Container(
                     decoration: BoxDecoration(
                       color: _backgroundColor,
-                      image: sharedBackgroundUrl == null ? null : DecorationImage(
-                        image: NetworkImage(sharedBackgroundUrl!),
-                        fit: BoxFit.cover,
-                        colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: .48), BlendMode.darken),
-                      ),
+                      image: sharedBackgroundFile == null && sharedBackgroundUrl == null
+                          ? null
+                          : DecorationImage(
+                              image: sharedBackgroundFile != null
+                                  ? FileImage(sharedBackgroundFile!)
+                                  : NetworkImage(sharedBackgroundUrl!),
+                              fit: BoxFit.cover,
+                              colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: .48), BlendMode.darken),
+                            ),
                     ),
                     child: const Center(
                       child: Text('You’re connected. Say hello.', style: TextStyle(color: Colors.white70)),
@@ -1726,11 +1760,15 @@ class _GCConversationPageState extends State<GCConversationPage> {
                 return Container(
                   decoration: BoxDecoration(
                     color: _backgroundColor,
-                    image: sharedBackgroundUrl == null ? null : DecorationImage(
-                      image: NetworkImage(sharedBackgroundUrl!),
-                      fit: BoxFit.cover,
-                      colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: .48), BlendMode.darken),
-                    ),
+                    image: sharedBackgroundFile == null && sharedBackgroundUrl == null
+                        ? null
+                        : DecorationImage(
+                            image: sharedBackgroundFile != null
+                                ? FileImage(sharedBackgroundFile!)
+                                : NetworkImage(sharedBackgroundUrl!),
+                            fit: BoxFit.cover,
+                            colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: .48), BlendMode.darken),
+                          ),
                   ),
                   child: RefreshIndicator(
                     onRefresh: _refreshMessages,
