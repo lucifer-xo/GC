@@ -7,6 +7,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
+import 'package:video_thumbnail/video_thumbnail.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'gc_push_notifications.dart';
@@ -180,6 +181,116 @@ class GCContentBackend {
     return decoded.map((row) => GCContentItem.fromCacheMap(Map<String, dynamic>.from(row as Map))).toList(growable: false);
   }
 
+  static String _feedCacheKey({
+    String? contentType,
+    String? profileId,
+    int offset = 0,
+    int limit = 20,
+    List<String>? postIds,
+    List<String>? authorIds,
+    String? searchQuery,
+  }) {
+    final userId = _client.auth.currentUser?.id ?? 'signed-out';
+    final sortedAuthorIds = authorIds == null ? null : (List<String>.from(authorIds)..sort());
+    final normalizedSearch = searchQuery?.trim().replaceAll('%', ' ').replaceAll('_', ' ').trim();
+    return 'feed:$userId:${contentType ?? 'all'}:${profileId ?? 'all'}:$offset:$limit:${postIds?.join(',') ?? 'all'}:${sortedAuthorIds?.join(',') ?? 'all'}:${normalizedSearch ?? ''}';
+  }
+
+  static Future<List<GCContentItem>?> fetchCachedFeed({
+    String? contentType,
+    String? profileId,
+    int offset = 0,
+    int limit = 20,
+    List<String>? postIds,
+    List<String>? authorIds,
+    String? searchQuery,
+  }) async {
+    try {
+      return await _readFeedCache(_feedCacheKey(
+        contentType: contentType,
+        profileId: profileId,
+        offset: offset,
+        limit: limit,
+        postIds: postIds,
+        authorIds: authorIds,
+        searchQuery: searchQuery,
+      ));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<List<GCContentItem>?> fetchCachedSavedPosts() async {
+    try {
+      return await _readFeedCache('saved:$_userId');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<File?> cachedReelThumbnailFile(String mediaPath) async {
+    try {
+      final root = await getApplicationSupportDirectory();
+      final directory = Directory('${root.path}/gc_reel_thumbnail_cache');
+      if (!await directory.exists()) await directory.create(recursive: true);
+      final key = base64Url.encode(utf8.encode(mediaPath)).replaceAll('=', '');
+      final target = File('${directory.path}/$key.jpg');
+      if (await target.exists() && await target.length() > 0) return target;
+
+      final localVideo = await existingCachedMediaFile(mediaPath, reel: true);
+      final source = localVideo?.path ??
+          await createMediaUrl(mediaPath, reel: true);
+      final generatedPath = await VideoThumbnail.thumbnailFile(
+        video: source,
+        thumbnailPath: directory.path,
+        imageFormat: ImageFormat.JPEG,
+        maxWidth: 480,
+        quality: 76,
+      );
+      if (generatedPath == null || generatedPath.isEmpty) return null;
+      final generated = File(generatedPath);
+      if (!await generated.exists() || await generated.length() == 0) return null;
+      if (generated.path != target.path) {
+        if (await target.exists()) await target.delete();
+        await generated.copy(target.path);
+      }
+      return target;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> _removeContentFromLocalCaches(GCContentItem item) async {
+    try {
+      final root = await getApplicationSupportDirectory();
+      final feedDirectory = Directory('${root.path}/gc_content_cache');
+      if (await feedDirectory.exists()) {
+        await for (final entity in feedDirectory.list()) {
+          if (entity is! File || !entity.path.endsWith('.json')) continue;
+          try {
+            final decoded = jsonDecode(await entity.readAsString());
+            if (decoded is! List) continue;
+            final next = decoded.where((row) =>
+                row is Map && row['id'] != item.id).toList(growable: false);
+            if (next.length != decoded.length) {
+              await entity.writeAsString(jsonEncode(next), flush: true);
+            }
+          } catch (_) {}
+        }
+      }
+      if (item.mediaPath != null) {
+        final media = await existingCachedMediaFile(item.mediaPath!, reel: item.isReel);
+        if (media != null && await media.exists()) await media.delete();
+        if (item.isReel) {
+          final thumb = await cachedReelThumbnailFile(item.mediaPath!);
+          if (thumb != null && await thumb.exists()) await thumb.delete();
+        }
+      }
+    } catch (_) {
+      // Local cache cleanup must not reverse a confirmed server-side delete.
+    }
+  }
+
   /// Returns a previously downloaded media file when available. On a cache
   /// miss, downloads it once and keeps it for offline viewing later.
   static Future<File?> existingCachedMediaFile(String path, {required bool reel}) async {
@@ -268,7 +379,15 @@ class GCContentBackend {
     final userId = _client.auth.currentUser?.id ?? 'signed-out';
     final sortedAuthorIds = authorIds == null ? null : (List<String>.from(authorIds)..sort());
     final normalizedSearch = searchQuery?.trim().replaceAll('%', ' ').replaceAll('_', ' ').trim();
-    final cacheKey = 'feed:$userId:${contentType ?? 'all'}:${profileId ?? 'all'}:$offset:$limit:${postIds?.join(',') ?? 'all'}:${sortedAuthorIds?.join(',') ?? 'all'}:${normalizedSearch ?? ''}';
+    final cacheKey = _feedCacheKey(
+      contentType: contentType,
+      profileId: profileId,
+      offset: offset,
+      limit: limit,
+      postIds: postIds,
+      authorIds: sortedAuthorIds,
+      searchQuery: normalizedSearch,
+    );
     try {
       var query = _client.from('gc_content_posts').select(
         '*, profiles!gc_content_posts_user_id_fkey(id,username,full_name,avatar_url)',
@@ -393,6 +512,9 @@ class GCContentBackend {
     if (contentType == 'reel' && mediaBytes == null) {
       throw ArgumentError('Choose a video for your reel.');
     }
+    if (contentType == 'post' && mediaBytes == null && text.isEmpty) {
+      throw ArgumentError('Write something before sharing a text-only post.');
+    }
     String? path;
     if (mediaBytes != null) {
       if (extension == null || mimeType == null) {
@@ -444,12 +566,20 @@ class GCContentBackend {
   }
 
   static Future<List<GCContentItem>> fetchSavedPosts() async {
-    final rows = await _client.from('gc_content_bookmarks')
-        .select('post_id')
-        .eq('user_id', _userId)
-        .order('created_at', ascending: false);
-    final ids = rows.map((row) => row['post_id'] as String).toList();
-    return fetchFeed(postIds: ids);
+    try {
+      final rows = await _client.from('gc_content_bookmarks')
+          .select('post_id')
+          .eq('user_id', _userId)
+          .order('created_at', ascending: false);
+      final ids = rows.map((row) => row['post_id'] as String).toList();
+      final items = await fetchFeed(postIds: ids);
+      await _saveFeedCache('saved:$_userId', items);
+      return items;
+    } catch (_) {
+      final cached = await fetchCachedSavedPosts();
+      if (cached != null) return cached;
+      rethrow;
+    }
   }
 
   static Future<String> createMediaUrl(String path, {required bool reel}) {
@@ -551,8 +681,13 @@ class GCContentBackend {
 
   static Future<void> deleteContent(GCContentItem item) async {
     await _client.from('gc_content_posts').delete().eq('id', item.id).eq('user_id', _userId);
+    // The database deletion is the source of truth. Media cleanup is best-effort
+    // so a storage hiccup cannot make a successful deletion look unsuccessful.
     if (item.mediaPath != null) {
-      await _client.storage.from(item.isReel ? 'gc-reel-media' : 'gc-post-media').remove([item.mediaPath!]);
+      try {
+        await _client.storage.from(item.isReel ? 'gc-reel-media' : 'gc-post-media').remove([item.mediaPath!]);
+      } catch (_) {}
     }
+    await _removeContentFromLocalCaches(item);
   }
 }
