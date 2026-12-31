@@ -961,11 +961,13 @@ class _GCConversationPageState extends State<GCConversationPage> {
       final url = file == null
           ? await GCSocialBackend.createSharedChatBackgroundUrl(path)
           : null;
-      if (mounted) setState(() {
-        sharedBackgroundPath = path;
-        sharedBackgroundUrl = url;
-        sharedBackgroundFile = file;
-      });
+      if (mounted) {
+        setState(() {
+          sharedBackgroundPath = path;
+          sharedBackgroundUrl = url;
+          sharedBackgroundFile = file;
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => errorText = 'Could not save shared chat background: $e');
     } finally {
@@ -1512,11 +1514,13 @@ class _GCConversationPageState extends State<GCConversationPage> {
                       preset: chatTheme,
                       backgroundPath: null,
                     );
-                    if (mounted) setState(() {
-                      sharedBackgroundPath = null;
-                      sharedBackgroundUrl = null;
-                      sharedBackgroundFile = null;
-                    });
+                    if (mounted) {
+                      setState(() {
+                        sharedBackgroundPath = null;
+                        sharedBackgroundUrl = null;
+                        sharedBackgroundFile = null;
+                      });
+                    }
                   } catch (e) {
                     if (mounted) setState(() => errorText = 'Could not remove background: $e');
                   }
