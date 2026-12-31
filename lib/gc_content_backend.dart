@@ -377,6 +377,17 @@ class GCContentBackend {
     }
   }
 
+  static Future<GCContentItem?> fetchContentById(String id) async {
+    final row = await _client
+        .from('gc_content_posts')
+        .select('*, profiles!gc_content_posts_user_id_fkey(id,username,full_name,avatar_url)')
+        .eq('id', id)
+        .maybeSingle();
+    return row == null
+        ? null
+        : GCContentItem.fromMap(Map<String, dynamic>.from(row));
+  }
+
   static Future<List<GCContentItem>> fetchFeed({
     String? contentType,
     String? profileId,
