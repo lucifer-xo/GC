@@ -285,18 +285,77 @@ class GCSocialBackend {
     return row == null ? null : Map<String, dynamic>.from(row);
   }
 
+  static Future<File> _sharedChatThemeCacheFile(String conversationId) async {
+    final root = await getApplicationSupportDirectory();
+    final directory = Directory('${root.path}/gc_shared_chat_theme_cache');
+    if (!await directory.exists()) await directory.create(recursive: true);
+    return File('${directory.path}/$conversationId.json');
+  }
+
+  static Future<Map<String, dynamic>?> fetchCachedSharedChatTheme(
+    String conversationId,
+  ) async {
+    try {
+      final file = await _sharedChatThemeCacheFile(conversationId);
+      if (!await file.exists()) return null;
+      return Map<String, dynamic>.from(
+        jsonDecode(await file.readAsString()) as Map,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> cacheSharedChatThemeLocally({
+    required String conversationId,
+    required String preset,
+    String? backgroundPath,
+    String? updatedAt,
+  }) async {
+    try {
+      final file = await _sharedChatThemeCacheFile(conversationId);
+      await file.writeAsString(jsonEncode({
+        'preset': preset,
+        'background_path': backgroundPath,
+        'updated_at': updatedAt ?? DateTime.now().toUtc().toIso8601String(),
+      }), flush: true);
+    } catch (_) {
+      // A local cache failure must never prevent shared theme updates.
+    }
+  }
+
+  static Future<void> ensureDefaultSharedChatTheme(String conversationId) async {
+    await _client.from('gc_shared_chat_themes').upsert({
+      'conversation_id': conversationId,
+      'preset': 'default',
+      'background_path': null,
+      'updated_by': _userId,
+    }, onConflict: 'conversation_id', ignoreDuplicates: true);
+    await cacheSharedChatThemeLocally(
+      conversationId: conversationId,
+      preset: 'default',
+    );
+  }
+
   static Future<void> saveSharedChatTheme({
     required String conversationId,
     required String preset,
     String? backgroundPath,
   }) async {
+    final updatedAt = DateTime.now().toUtc().toIso8601String();
     await _client.from('gc_shared_chat_themes').upsert({
       'conversation_id': conversationId,
       'preset': preset,
       'background_path': backgroundPath,
       'updated_by': _userId,
-      'updated_at': DateTime.now().toUtc().toIso8601String(),
+      'updated_at': updatedAt,
     }, onConflict: 'conversation_id');
+    await cacheSharedChatThemeLocally(
+      conversationId: conversationId,
+      preset: preset,
+      backgroundPath: backgroundPath,
+      updatedAt: updatedAt,
+    );
   }
 
   static Future<String> uploadSharedChatBackground({
@@ -431,6 +490,15 @@ class GCSocialBackend {
           schema: 'public',
           table: 'gc_messages',
           callback: (payload) => onMessage(Map<String, dynamic>.from(payload.newRecord)),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.delete,
+          schema: 'public',
+          table: 'gc_messages',
+          callback: (payload) => onMessage({
+            '_event': 'DELETE',
+            ...Map<String, dynamic>.from(payload.oldRecord),
+          }),
         )
         .subscribe();
     return channel;
