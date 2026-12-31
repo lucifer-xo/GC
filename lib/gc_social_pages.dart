@@ -385,7 +385,7 @@ class _GCFriendRequestsPageState extends State<GCFriendRequestsPage> {
         backgroundColor: const Color(0xFF090912),
         title: const Text('Friend requests'),
       ),
-      body: RefreshIndicator(
+      body: RefreshIndicator.noSpinner(
         onRefresh: refresh,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
@@ -564,7 +564,7 @@ class _GCChatsPageState extends State<GCChatsPage> {
             ),
           ),
           Expanded(
-            child: RefreshIndicator(
+            child: RefreshIndicator.noSpinner(
               onRefresh: reload,
               child: FutureBuilder<List<GCConversation>>(
                 future: conversations,
@@ -1770,7 +1770,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
                             colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: .48), BlendMode.darken),
                           ),
                   ),
-                  child: RefreshIndicator(
+                  child: RefreshIndicator.noSpinner(
                     onRefresh: _refreshMessages,
                     child: ListView.builder(
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -2342,9 +2342,8 @@ class _GCFriendsListPageState extends State<GCFriendsListPage> {
                   style: TextStyle(color: Colors.white54)),
             );
           }
-          return RefreshIndicator(
+          return RefreshIndicator.noSpinner(
             onRefresh: reload,
-            color: const Color(0xFFD8B4FE),
             child: ListView.separated(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
               itemCount: people.length,
