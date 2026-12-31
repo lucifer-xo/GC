@@ -469,6 +469,10 @@ class _GCComposeContentPageState extends State<GCComposeContentPage> {
       setState(() => _error = 'Choose a video before publishing your reel.');
       return;
     }
+    if (!_isReel && _bytes == null && _caption.text.trim().isEmpty) {
+      setState(() => _error = 'Write some text or add a photo before publishing your post.');
+      return;
+    }
     setState(() { _busy = true; _error = null; });
     try {
       await GCContentBackend.createContent(
@@ -761,8 +765,19 @@ class _GCContentFeedState extends State<GCContentFeed> {
 
   Future<void> _load() async {
     final generation = ++_loadGeneration;
-    if (mounted) setState(() { _loading = true; _error = null; });
+    if (mounted) setState(() { _loading = _items.isEmpty; _error = null; });
     try {
+      final cached = widget.savedOnly
+          ? await GCContentBackend.fetchCachedSavedPosts()
+          : await GCContentBackend.fetchCachedFeed(
+              contentType: widget.contentType,
+              profileId: widget.profileId,
+              authorIds: widget.followingOnly ? await GCSocialBackend.fetchFollowingUserIds() : null,
+              searchQuery: widget.searchQuery,
+            );
+      if (cached != null && mounted && generation == _loadGeneration) {
+        setState(() { _items = cached; _loading = false; });
+      }
       final authorIds = widget.followingOnly
           ? await GCSocialBackend.fetchFollowingUserIds()
           : null;
@@ -825,6 +840,36 @@ class _GCContentFeedState extends State<GCContentFeed> {
         ],
       );
       return embedded ? list : RefreshIndicator(onRefresh: _load, child: list);
+    }
+    if (widget.savedOnly) {
+      return RefreshIndicator(
+        onRefresh: _load,
+        child: GridView.builder(
+          padding: const EdgeInsets.all(3),
+          itemCount: _items.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            crossAxisSpacing: 3,
+            mainAxisSpacing: 3,
+            childAspectRatio: .82,
+          ),
+          itemBuilder: (context, index) {
+            final item = _items[index];
+            return _GCProfileGridTile(
+              item: item,
+              onTap: () async {
+                await Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => GCContentDetailPage(
+                    item: item,
+                    currentUserId: widget.currentUserId,
+                  ),
+                ));
+                if (mounted) unawaited(_load());
+              },
+            );
+          },
+        ),
+      );
     }
     final list = ListView.separated(
       shrinkWrap: embedded,
@@ -1001,10 +1046,6 @@ class _GCContentCardState extends State<GCContentCard> with AutomaticKeepAliveCl
   }
 
   Future<void> _showOwnPostActions() async {
-    if (!widget.profilePinControls) {
-      await _delete();
-      return;
-    }
     final action = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: _contentSurface,
@@ -1012,18 +1053,19 @@ class _GCContentCardState extends State<GCContentCard> with AutomaticKeepAliveCl
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
-              leading: Icon(
-                _isPinned ? Icons.push_pin_outlined : Icons.push_pin_rounded,
-                color: _contentAccent,
+            if (widget.profilePinControls)
+              ListTile(
+                leading: Icon(
+                  _isPinned ? Icons.push_pin_outlined : Icons.push_pin_rounded,
+                  color: _contentAccent,
+                ),
+                title: Text(_isPinned ? 'Unpin from profile' : 'Pin to profile'),
+                subtitle: const Text('Up to three posts or Reels can be pinned.'),
+                onTap: () => Navigator.of(sheetContext).pop(_isPinned ? 'unpin' : 'pin'),
               ),
-              title: Text(_isPinned ? 'Unpin from profile' : 'Pin to profile'),
-              subtitle: const Text('Up to three posts or Reels can be pinned.'),
-              onTap: () => Navigator.of(sheetContext).pop(_isPinned ? 'unpin' : 'pin'),
-            ),
             ListTile(
               leading: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFF8A9A)),
-              title: const Text('Delete post', style: TextStyle(color: Color(0xFFFF8A9A))),
+              title: Text('Delete ${_item.isReel ? 'reel' : 'post'}', style: const TextStyle(color: Color(0xFFFF8A9A))),
               onTap: () => Navigator.of(sheetContext).pop('delete'),
             ),
             const SizedBox(height: 8),
@@ -1061,7 +1103,7 @@ class _GCContentCardState extends State<GCContentCard> with AutomaticKeepAliveCl
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: _contentSurface,
-        title: const Text('Delete this post?'),
+        title: Text('Delete this ${_item.isReel ? 'reel' : 'post'}?'),
         content: const Text('This cannot be undone.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
@@ -1092,7 +1134,11 @@ class _GCContentCardState extends State<GCContentCard> with AutomaticKeepAliveCl
           title: Text(_item.fullName, style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: Text('@${_item.username}', style: const TextStyle(color: _contentAccent, fontSize: 12)),
           trailing: _item.userId == widget.currentUserId
-              ? null
+              ? IconButton(
+                  tooltip: 'Content options',
+                  onPressed: _showOwnPostActions,
+                  icon: const Icon(Icons.more_horiz_rounded, color: Colors.white70),
+                )
               : PopupMenuButton<String>(
                   tooltip: 'Post options',
                   onSelected: (value) {
