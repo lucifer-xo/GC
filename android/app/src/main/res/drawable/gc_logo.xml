@@ -1,33 +1,4 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#090912"
-        android:pathData="M54,4A50,50 0,1 0,54 104A50,50 0,1 0,54 4" />
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M54,12A42,42 0,1 0,54 96A42,42 0,1 0,54 12"
-        android:strokeColor="#A78BFA"
-        android:strokeWidth="2.5" />
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M68,37C63,31 56,28 48,30C35,33 28,43 28,55C28,68 37,78 50,79C58,80 65,77 70,71L70,57L52,57"
-        android:strokeColor="#F5F3FF"
-        android:strokeWidth="7"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M82,39C77,33 70,30 63,30"
-        android:strokeColor="#D8B4FE"
-        android:strokeWidth="7"
-        android:strokeLineCap="round" />
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M82,69C77,75 70,78 63,78"
-        android:strokeColor="#D8B4FE"
-        android:strokeWidth="7"
-        android:strokeLineCap="round" />
-</vector>
+<?xml version="1.0" encoding="utf-8"?>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@mipmap/ic_launcher"
+    android:gravity="center" />
