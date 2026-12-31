@@ -857,24 +857,45 @@ class GCSocialBackend {
     String conversationId,
   ) async* {
     final cached = await fetchCachedMessages(conversationId);
+    var hasAnySnapshot = cached != null;
     if (cached != null) yield cached;
 
-    try {
-      await for (final rows in _client
+    final iterator = StreamIterator<List<Map<String, dynamic>>>(
+      _client
           .from('gc_messages')
           .stream(primaryKey: ['id'])
           .eq('conversation_id', conversationId)
-          .order('created_at', ascending: false)) {
-        final normalized = rows
+          .order('created_at', ascending: false),
+    );
+    try {
+      // Bound only the initial remote snapshot. Once it arrives, leave the
+      // realtime listener open for the lifetime of the conversation.
+      final hasFirst = await iterator.moveNext().timeout(
+        const Duration(seconds: 8),
+      );
+      if (!hasFirst) return;
+      var rows = iterator.current;
+      var normalized = rows
+          .map((row) => Map<String, dynamic>.from(row))
+          .toList(growable: false);
+      hasAnySnapshot = true;
+      unawaited(_saveCachedMessages(conversationId, normalized));
+      yield normalized;
+
+      while (await iterator.moveNext()) {
+        rows = iterator.current;
+        normalized = rows
             .map((row) => Map<String, dynamic>.from(row))
             .toList(growable: false);
         unawaited(_saveCachedMessages(conversationId, normalized));
         yield normalized;
       }
     } catch (_) {
-      // If a previous copy exists, keep it visible offline instead of
-      // replacing the open conversation with an endless loading state.
-      if (cached == null) rethrow;
+      // With cache, preserve the saved chat. Without it, surface a bounded
+      // offline error instead of leaving a loading placeholder forever.
+      if (!hasAnySnapshot) rethrow;
+    } finally {
+      await iterator.cancel();
     }
   }
 
