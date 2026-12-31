@@ -257,7 +257,12 @@ class GCContentBackend {
       if (!await generated.exists() || await generated.length() == 0) return null;
       if (generated.path != target.path) {
         if (await target.exists()) await target.delete();
-        await generated.copy(target.path);
+        try {
+          await generated.rename(target.path);
+        } catch (_) {
+          await generated.copy(target.path);
+          await generated.delete();
+        }
       }
       return target;
     } catch (_) {
