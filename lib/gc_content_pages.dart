@@ -769,7 +769,9 @@ class _GCContentFeedState extends State<GCContentFeed> {
     if (mounted) setState(() { _loading = _items.isEmpty; _error = null; });
     try {
       final authorIds = widget.followingOnly
-          ? await GCSocialBackend.fetchFollowingUserIds()
+          ? await GCSocialBackend.fetchFollowingUserIds().timeout(
+              const Duration(seconds: 8),
+            )
           : null;
       final cached = widget.savedOnly
           ? await GCContentBackend.fetchCachedSavedPosts()
@@ -783,13 +785,15 @@ class _GCContentFeedState extends State<GCContentFeed> {
         setState(() { _items = cached; _loading = false; });
       }
       final rows = widget.savedOnly
-          ? await GCContentBackend.fetchSavedPosts()
+          ? await GCContentBackend.fetchSavedPosts().timeout(
+              const Duration(seconds: 8),
+            )
           : await GCContentBackend.fetchFeed(
               contentType: widget.contentType,
               profileId: widget.profileId,
               authorIds: authorIds,
               searchQuery: widget.searchQuery,
-            );
+            ).timeout(const Duration(seconds: 8));
       if (mounted && generation == _loadGeneration) {
         setState(() { _items = rows; _loading = false; });
       }
@@ -1624,12 +1628,14 @@ class _GCReelsFeedState extends State<GCReelsFeed> {
         }
       }
       final authorIds = widget.followingOnly
-          ? await GCSocialBackend.fetchFollowingUserIds()
+          ? await GCSocialBackend.fetchFollowingUserIds().timeout(
+              const Duration(seconds: 8),
+            )
           : null;
       final rows = await GCContentBackend.fetchFeed(
         contentType: 'reel',
         authorIds: authorIds,
-      );
+      ).timeout(const Duration(seconds: 8));
       if (mounted && generation == _loadGeneration) {
         setState(() { _reels = rows; _error = null; });
       }
