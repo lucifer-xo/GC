@@ -1762,6 +1762,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
                       key: ValueKey(message.id),
                       // Match familiar chat behaviour: a normal tap leaves
                       // the message alone; holding any message opens its actions.
+                      onDoubleTap: () => _toggleReaction(message, '❤️'),
                       onLongPress: () => _showMessageActions(
                         message,
                         mine: mine,
