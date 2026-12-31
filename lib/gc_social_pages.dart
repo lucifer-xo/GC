@@ -460,7 +460,9 @@ class _GCChatsPageState extends State<GCChatsPage> {
       unawaited(_refreshInboxInBackground());
       return cached;
     }
-    return GCSocialBackend.fetchConversations();
+    return GCSocialBackend.fetchConversations().timeout(
+      const Duration(seconds: 8),
+    );
   }
 
   Future<void> _refreshInboxInBackground() async {
