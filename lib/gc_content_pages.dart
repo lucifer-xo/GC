@@ -1686,13 +1686,13 @@ class _GCReelsFeedState extends State<GCReelsFeed> {
 class _GCReelPlayer extends StatefulWidget {
   final GCContentItem item;
   final bool isActive;
-  final String currentUserId;
-  final VoidCallback onDeleted;
+  final String? currentUserId;
+  final VoidCallback? onDeleted;
   const _GCReelPlayer({
     required this.item,
     required this.isActive,
-    required this.currentUserId,
-    required this.onDeleted,
+    this.currentUserId,
+    this.onDeleted,
   });
   @override
   State<_GCReelPlayer> createState() => _GCReelPlayerState();
@@ -1773,7 +1773,7 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
     if (confirmed != true || !mounted) return;
     try {
       await GCContentBackend.deleteContent(widget.item);
-      if (mounted) widget.onDeleted();
+      if (mounted) widget.onDeleted?.call();
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1890,7 +1890,7 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
           label: Text(_completed ? 'Rewatch' : 'Play reel'),
           style: FilledButton.styleFrom(backgroundColor: Colors.black.withValues(alpha: .65)),
         ))),
-      if (widget.item.userId == widget.currentUserId)
+      if (widget.currentUserId != null && widget.item.userId == widget.currentUserId)
         Positioned(
           right: 10,
           top: 16,
