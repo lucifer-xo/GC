@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
+import 'gc_loading.dart';
 
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
@@ -637,7 +638,7 @@ class _GCStoryHighlightEditorPageState extends State<GCStoryHighlightEditorPage>
         TextButton(
           onPressed: _saving ? null : _save,
           child: _saving
-              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SizedBox(width: 18, height: 18, child: GCLoadingMark(size: 22))
               : const Text('Create', style: TextStyle(color: _storyLilac, fontWeight: FontWeight.w800)),
         ),
       ],
@@ -1184,7 +1185,7 @@ class _GCStoryComposerPageState extends State<GCStoryComposerPage> {
                               ColoredBox(
                                 color: Colors.black54,
                                 child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                  const CircularProgressIndicator(color: _storyLilac),
+                                  const GCLoadingMark(size: 22),
                                   const SizedBox(height: 12),
                                   Text('Sharing ${_uploadIndex + 1} of ${widget.media.length}'),
                                 ])),
@@ -1426,7 +1427,7 @@ class _StoryDraftPreviewState extends State<_StoryDraftPreview> {
     final controller = _controller;
     if (_failed) return const Center(child: Icon(Icons.video_file_outlined, size: 52, color: _storyLilac));
     if (controller == null || !controller.value.isInitialized) {
-      return const Center(child: CircularProgressIndicator(color: _storyLilac));
+      return const Center(child: GCLoadingMark(size: 22));
     }
     return Center(
       child: AspectRatio(
@@ -1698,7 +1699,7 @@ class _GCStoryViewerPageState extends State<GCStoryViewerPage> {
                     shadows: [Shadow(color: Colors.black87, blurRadius: 8)])),
               ),
             if (_loading)
-              const Center(child: CircularProgressIndicator(color: _storyLilac)),
+              const Center(child: GCLoadingMark(size: 22)),
             if (_error != null)
               Center(child: Text(_error!, style: const TextStyle(color: Colors.white70))),
             Positioned(
