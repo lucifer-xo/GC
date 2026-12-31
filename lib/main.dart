@@ -457,7 +457,7 @@ class _GateMessagePage extends StatelessWidget {
                   const SizedBox(
                     width: 28,
                     height: 28,
-                    child: const GCLoadingMark(size: 28, color: GCApp.lilac),
+                    child: GCLoadingMark(size: 28, color: GCApp.lilac),
                   )
                 else if (icon != null)
                   Icon(icon, color: GCApp.lilac, size: 40),
@@ -667,7 +667,7 @@ Widget _gcPrimaryButton({
           ? const SizedBox(
               width: 22,
               height: 22,
-              child: const GCLoadingMark(size: 22, color: Colors.white),
+              child: GCLoadingMark(size: 22, color: Colors.white),
             )
           : Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
     ),
@@ -1190,7 +1190,7 @@ class _AuthFlowPageState extends State<AuthFlowPage> {
                   ? const SizedBox(
                       width: 20,
                       height: 20,
-                      child: const GCLoadingMark(size: 20, color: GCApp.lilac),
+                      child: GCLoadingMark(size: 20, color: GCApp.lilac),
                     )
                   : const Text('Resend confirmation email'),
             ),
@@ -2772,7 +2772,7 @@ class _UserSearchPageState extends State<UserSearchPage> {
   Widget _buildResults() {
     if (loading) {
       return const Center(
-        child: const GCLoadingMark(size: 28, color: GCApp.lilac),
+        child: GCLoadingMark(size: 28, color: GCApp.lilac),
       );
     }
     if (errorText != null) {
@@ -4008,7 +4008,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
                         ? const SizedBox(
                             width: 20,
                             height: 20,
-                            child: const GCLoadingMark(size: 20, color: Colors.white),
+                            child: GCLoadingMark(size: 20, color: Colors.white),
                           )
                         : const Text(
                             'Save changes',
