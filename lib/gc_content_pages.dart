@@ -275,7 +275,7 @@ class _GCDraftsPageState extends State<GCDraftsPage> {
                         textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, height: 1.45)),
                     ]),
                   ))
-                : RefreshIndicator(
+                : RefreshIndicator.noSpinner(
                     onRefresh: _load,
                     child: ListView.separated(
                       padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
@@ -817,7 +817,7 @@ class _GCContentFeedState extends State<GCContentFeed> {
           _GCContentCardSkeleton(),
         ],
       );
-      return embedded ? loadingList : RefreshIndicator(onRefresh: _load, child: loadingList);
+      return embedded ? loadingList : RefreshIndicator.noSpinner(onRefresh: _load, child: loadingList);
     }
     if (_error != null) {
       final list = ListView(
@@ -825,7 +825,7 @@ class _GCContentFeedState extends State<GCContentFeed> {
         physics: embedded ? const NeverScrollableScrollPhysics() : const AlwaysScrollableScrollPhysics(),
         children: [const SizedBox(height: 120), Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Could not load posts. Pull to refresh.\\n$_error', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white54))))],
       );
-      return embedded ? list : RefreshIndicator(onRefresh: _load, child: list);
+      return embedded ? list : RefreshIndicator.noSpinner(onRefresh: _load, child: list);
     }
     if (_items.isEmpty) {
       final list = ListView(
@@ -840,10 +840,10 @@ class _GCContentFeedState extends State<GCContentFeed> {
           Center(child: Text('Share the first post with your GC community.', style: TextStyle(color: Colors.white54))),
         ],
       );
-      return embedded ? list : RefreshIndicator(onRefresh: _load, child: list);
+      return embedded ? list : RefreshIndicator.noSpinner(onRefresh: _load, child: list);
     }
     if (widget.savedOnly) {
-      return RefreshIndicator(
+      return RefreshIndicator.noSpinner(
         onRefresh: _load,
         child: GridView.builder(
           padding: const EdgeInsets.all(3),
@@ -894,7 +894,7 @@ class _GCContentFeedState extends State<GCContentFeed> {
         );
       },
     );
-    return embedded ? list : RefreshIndicator(onRefresh: _load, child: list);
+    return embedded ? list : RefreshIndicator.noSpinner(onRefresh: _load, child: list);
   }
 }
 
@@ -1657,7 +1657,7 @@ class _GCReelsFeedState extends State<GCReelsFeed> {
         Text('Short videos shared on GC will appear here.', style: TextStyle(color: Colors.white54)),
       ]));
     }
-    return RefreshIndicator(
+    return RefreshIndicator.noSpinner(
       onRefresh: _load,
       child: PageView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
