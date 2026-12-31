@@ -2843,14 +2843,6 @@ class _UserSearchPageState extends State<UserSearchPage> {
 }
 
 class _GCProfileBanner extends StatefulWidget {
-  final GCProfile profile;
-  const _GCProfileBanner({required this.profile});
-
-  @override
-  State<_GCProfileBanner> createState() => _GCProfileBannerState();
-}
-
-class _GCProfileBannerState extends State<_GCProfileBanner> {
   static const Map<String, List<Color>> _palettes = {
     'aurora': [Color(0xFF39265B), Color(0xFF1B1B35), Color(0xFF0A1424)],
     'violet': [Color(0xFF7B2CBF), Color(0xFF3C096C), Color(0xFF10002B)],
@@ -2859,6 +2851,14 @@ class _GCProfileBannerState extends State<_GCProfileBanner> {
     'mono': [Color(0xFF555555), Color(0xFF242424), Color(0xFF090909)],
   };
 
+  final GCProfile profile;
+  const _GCProfileBanner({required this.profile});
+
+  @override
+  State<_GCProfileBanner> createState() => _GCProfileBannerState();
+}
+
+class _GCProfileBannerState extends State<_GCProfileBanner> {
   File? _cachedBanner;
   String? _cachedUrl;
 
@@ -2892,7 +2892,7 @@ class _GCProfileBannerState extends State<_GCProfileBanner> {
   @override
   Widget build(BuildContext context) {
     final profile = widget.profile;
-    final colors = _palettes[profile.bannerStyle] ?? _palettes['aurora']!;
+    final colors = _GCProfileBanner._palettes[profile.bannerStyle] ?? _GCProfileBanner._palettes['aurora']!;
     final cached = _cachedUrl == profile.bannerUrl ? _cachedBanner : null;
     return Container(
       width: double.infinity,
