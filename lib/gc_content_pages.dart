@@ -1440,6 +1440,54 @@ class _GCProfileGridSkeleton extends StatelessWidget {
   );
 }
 
+class _GCReelThumbnail extends StatefulWidget {
+  final String path;
+  const _GCReelThumbnail({required this.path});
+
+  @override
+  State<_GCReelThumbnail> createState() => _GCReelThumbnailState();
+}
+
+class _GCReelThumbnailState extends State<_GCReelThumbnail> {
+  File? _thumbnail;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadThumbnail();
+  }
+
+  @override
+  void didUpdateWidget(covariant _GCReelThumbnail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.path != widget.path) {
+      _thumbnail = null;
+      _loadThumbnail();
+    }
+  }
+
+  Future<void> _loadThumbnail() async {
+    final file = await GCContentBackend.cachedReelThumbnailFile(widget.path);
+    if (mounted && file != null) setState(() => _thumbnail = file);
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      Container(
+        color: const Color(0xFF211B35),
+        child: _thumbnail == null
+            ? const Center(child: Icon(Icons.video_library_outlined, color: Colors.white38, size: 30))
+            : Image.file(_thumbnail!, fit: BoxFit.cover),
+      ),
+      const Center(
+        child: Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 34),
+      ),
+    ],
+  );
+}
+
 class _GCProfileGridTile extends StatelessWidget {
   final GCContentItem item;
   final bool isPinned;
@@ -1458,7 +1506,9 @@ class _GCProfileGridTile extends StatelessWidget {
         Container(
           color: const Color(0xFF211B35),
           child: item.isReel
-              ? const Center(child: Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 38))
+              ? (item.mediaPath == null
+                  ? const Center(child: Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 38))
+                  : _GCReelThumbnail(path: item.mediaPath!))
               : item.mediaPath == null
                   ? const Center(child: Icon(Icons.text_snippet_outlined, color: _contentAccent, size: 30))
                   : FutureBuilder<String>(
