@@ -768,20 +768,20 @@ class _GCContentFeedState extends State<GCContentFeed> {
     final generation = ++_loadGeneration;
     if (mounted) setState(() { _loading = _items.isEmpty; _error = null; });
     try {
+      final authorIds = widget.followingOnly
+          ? await GCSocialBackend.fetchFollowingUserIds()
+          : null;
       final cached = widget.savedOnly
           ? await GCContentBackend.fetchCachedSavedPosts()
           : await GCContentBackend.fetchCachedFeed(
               contentType: widget.contentType,
               profileId: widget.profileId,
-              authorIds: widget.followingOnly ? await GCSocialBackend.fetchFollowingUserIds() : null,
+              authorIds: authorIds,
               searchQuery: widget.searchQuery,
             );
       if (cached != null && mounted && generation == _loadGeneration) {
         setState(() { _items = cached; _loading = false; });
       }
-      final authorIds = widget.followingOnly
-          ? await GCSocialBackend.fetchFollowingUserIds()
-          : null;
       final rows = widget.savedOnly
           ? await GCContentBackend.fetchSavedPosts()
           : await GCContentBackend.fetchFeed(
