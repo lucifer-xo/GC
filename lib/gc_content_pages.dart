@@ -1702,6 +1702,7 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
   VideoPlayerController? _controller;
   String? _error;
   late bool _liked;
+  late bool _bookmarked;
   late int _likes;
   bool _completed = false;
   bool _muted = true;
@@ -1711,6 +1712,7 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
   void initState() {
     super.initState();
     _liked = widget.item.likedByMe;
+    _bookmarked = widget.item.bookmarkedByMe;
     _likes = widget.item.likeCount;
     if (widget.isActive) unawaited(_init());
   }
@@ -1737,6 +1739,21 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
       await GCContentBackend.toggleLike(widget.item.id, liked: previous);
     } catch (_) {
       if (mounted) setState(() { _liked = previous; _likes = (_likes + (previous ? 1 : -1)).clamp(0, 1 << 30); });
+    }
+  }
+
+  Future<void> _toggleBookmark() async {
+    final previous = _bookmarked;
+    setState(() => _bookmarked = !previous);
+    try {
+      await GCContentBackend.toggleBookmark(widget.item.id, bookmarked: previous);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _bookmarked = previous);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not update saved reel.')),
+        );
+      }
     }
   }
 
@@ -1924,6 +1941,16 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
         Text(_likes.toString(), style: const TextStyle(fontSize: 11, shadows: [Shadow(color: Colors.black, blurRadius: 5)])),
         const SizedBox(height: 12),
         IconButton(onPressed: _openComments, icon: const Icon(Icons.mode_comment_outlined, color: Colors.white, size: 28)),
+        const SizedBox(height: 8),
+        IconButton(
+          tooltip: _bookmarked ? 'Remove from saved' : 'Save reel',
+          onPressed: _toggleBookmark,
+          icon: Icon(
+            _bookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+            color: _bookmarked ? _contentAccent : Colors.white,
+            size: 27,
+          ),
+        ),
         const SizedBox(height: 12),
         IconButton(onPressed: _share, icon: const Icon(Icons.send_outlined, color: Colors.white, size: 28)),
       ])),
