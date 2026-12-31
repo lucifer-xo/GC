@@ -175,7 +175,7 @@ class _GCNotificationsPageState extends State<GCNotificationsPage> {
                             Text('Likes and comments on your posts and reels will show up here.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54)),
                           ]),
                         ))
-                      : RefreshIndicator(
+                      : RefreshIndicator.noSpinner(
                           onRefresh: _load,
                           child: ListView.separated(
                             padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
