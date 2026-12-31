@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'gc_loading.dart';
 
 import 'package:flutter/material.dart';
 import 'package:photo_manager/photo_manager.dart';
@@ -209,7 +210,7 @@ class _GCMediaPickerPageState extends State<GCMediaPickerPage> {
           : _error != null
               ? _messagePanel(_error!, action: TextButton(onPressed: _loadAlbums, child: const Text('Try again')))
               : _loading && _assets.isEmpty
-                  ? const Center(child: CircularProgressIndicator(color: Color(0xFFD8B4FE)))
+                  ? const Center(child: GCLoadingMark(size: 22))
                   : _albums.isEmpty
                       ? _messagePanel('No photos or videos were found on this device.')
                       : Column(children: [
