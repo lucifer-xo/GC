@@ -805,6 +805,7 @@ class GCSocialBackend {
     required String mimeType,
     required GCMessageType type,
     String? replyToId,
+    String? caption,
   }) async {
     if (type == GCMessageType.text) {
       throw ArgumentError('Media upload requires an image, GIF or video type.');
@@ -839,6 +840,7 @@ class GCSocialBackend {
             'media_path': path,
             'media_mime_type': mimeType,
             'media_size_bytes': bytes.length,
+            'body': caption?.trim().isEmpty == true ? null : caption?.trim(),
             'reply_to_id': replyToId,
           })
           .select()
@@ -848,6 +850,50 @@ class GCSocialBackend {
       await _client.storage.from('gc-chat-media').remove([path]);
       rethrow;
     }
+  }
+
+  static Future<GCMessage> forwardMessage({
+    required String messageId,
+    required String targetConversationId,
+  }) async {
+    final row = await _client
+        .from('gc_messages')
+        .select()
+        .eq('id', messageId)
+        .maybeSingle();
+    if (row == null) {
+      throw StateError('This message is no longer available to forward.');
+    }
+    final original = GCMessage.fromMap(Map<String, dynamic>.from(row));
+    if (!original.isMedia) {
+      final body = original.body?.trim() ?? '';
+      if (body.isEmpty) throw StateError('This message has no content to forward.');
+      return sendTextMessage(
+        conversationId: targetConversationId,
+        text: '↪ Forwarded message\n$body',
+      );
+    }
+
+    final path = original.mediaPath;
+    if (path == null || path.isEmpty) {
+      throw StateError('The original media is no longer available.');
+    }
+    final bytes = await _client.storage.from('gc-chat-media').download(path);
+    final extension = path.contains('.') ? path.split('.').last : 'bin';
+    final mime = original.mediaMimeType ?? switch (original.type) {
+      GCMessageType.image => 'image/jpeg',
+      GCMessageType.gif => 'image/gif',
+      GCMessageType.video => 'video/mp4',
+      GCMessageType.text => 'application/octet-stream',
+    };
+    return uploadMediaMessage(
+      conversationId: targetConversationId,
+      bytes: bytes,
+      extension: extension,
+      mimeType: mime,
+      type: original.type,
+      caption: '↪ Forwarded message',
+    );
   }
 
   static Future<String> createMediaUrl(String path) {
