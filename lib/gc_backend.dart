@@ -232,6 +232,38 @@ class GCBackend {
 
   static Future<void> cacheProfileForOffline(GCProfile profile) => _saveProfileLocally(profile);
 
+  /// Returns a persistent local copy of a custom banner. On a cache miss,
+  /// downloads the public image once so the profile header can open offline.
+  static Future<File?> cachedProfileBannerFile(String url) async {
+    try {
+      final root = await getApplicationSupportDirectory();
+      final directory = Directory('${root.path}/gc_profile_banner_cache');
+      if (!await directory.exists()) await directory.create(recursive: true);
+      final key = base64Url.encode(utf8.encode(url)).replaceAll('=', '');
+      final file = File('${directory.path}/$key.image');
+      if (await file.exists() && await file.length() > 0) return file;
+
+      final client = HttpClient();
+      try {
+        final request = await client.getUrl(Uri.parse(url));
+        final response = await request.close();
+        if (response.statusCode != HttpStatus.ok ||
+            (response.contentLength > 8 * 1024 * 1024)) {
+          return null;
+        }
+        final temporary = File('${file.path}.tmp');
+        await response.pipe(temporary.openWrite());
+        if (await file.exists()) await file.delete();
+        await temporary.rename(file.path);
+      } finally {
+        client.close(force: true);
+      }
+      return file;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<GCProfile?> _readProfileLocally(String userId) async {
     try {
       final file = await _profileCacheFile(userId);
