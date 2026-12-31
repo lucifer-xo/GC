@@ -5,6 +5,7 @@ import 'gc_profile.dart';
 import 'gc_social_backend.dart';
 import 'gc_content_pages.dart';
 import 'gc_content_notifications_backend.dart';
+import 'gc_loading.dart';
 
 class GCSettingsPage extends StatefulWidget {
   final GCProfile profile;
@@ -267,7 +268,7 @@ class _GCSettingsPageState extends State<GCSettingsPage> {
             child: loadingNotificationPreferences
                 ? const Padding(
                     padding: EdgeInsets.all(18),
-                    child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                    child: Center(child: GCLoadingMark(size: 20)),
                   )
                 : Column(children: [
                     SwitchListTile(
@@ -295,7 +296,7 @@ class _GCSettingsPageState extends State<GCSettingsPage> {
           const Text('MUTED ACCOUNTS', style: TextStyle(color: Color(0xFFD8B4FE), fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           if (loadingMuted)
-            const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator(strokeWidth: 2)))
+            const Center(child: Padding(padding: EdgeInsets.all(20), child: GCLoadingMark(size: 20)))
           else if (mutedIds.isEmpty)
             Container(
               padding: const EdgeInsets.all(18),
@@ -330,7 +331,7 @@ class _GCSettingsPageState extends State<GCSettingsPage> {
           const Text('BLOCKED ACCOUNTS', style: TextStyle(color: Color(0xFFD8B4FE), fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           if (loadingBlocks)
-            const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator(strokeWidth: 2)))
+            const Center(child: Padding(padding: EdgeInsets.all(20), child: GCLoadingMark(size: 20)))
           else if (blockedIds.isEmpty)
             Container(
               padding: const EdgeInsets.all(18),
@@ -407,7 +408,7 @@ class _GCSettingsPageState extends State<GCSettingsPage> {
                 leading: const Icon(Icons.logout_rounded, color: Color(0xFFD8B4FE)),
                 title: const Text('Log out', style: TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: const Text('Sign out of GC on this device.'),
-                trailing: signingOut ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.chevron_right_rounded, color: Colors.white54),
+                trailing: signingOut ? const SizedBox(width: 20, height: 20, child: GCLoadingMark(size: 20)) : const Icon(Icons.chevron_right_rounded, color: Colors.white54),
                 onTap: signingOut || deletingAccount ? null : () async {
                   setState(() { signingOut = true; errorText = null; });
                   try { await widget.onSignOut(); }
