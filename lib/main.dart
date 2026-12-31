@@ -1526,14 +1526,80 @@ class HomeFeedPage extends StatefulWidget {
   State<HomeFeedPage> createState() => _HomeFeedPageState();
 }
 
-class _HomeFeedPageState extends State<HomeFeedPage> {
+class _HomeFeedPageState extends State<HomeFeedPage> with WidgetsBindingObserver {
   final Map<int, List<Map<String, String>>> postComments = {};
   StreamSubscription<List<Map<String, dynamic>>>? _notificationSubscription;
   bool _hasUnreadNotifications = false;
+  DateTime _localNow = DateTime.now();
+  Timer? _hourlyThoughtTimer;
+
+  static const List<String> _hourlyThoughts = [
+    'Better days. Same chaos. New hour.',
+    'A little progress still counts.',
+    'Keep the good weird. Drop the extra noise.',
+    'One thing at a time is still a plan.',
+    'Make room for the things that matter.',
+    'Small wins deserve their own moment.',
+    'A fresh hour. A softer reset.',
+    'Stay curious. Stay kind. Keep moving.',
+    'Not every plot twist needs a reaction.',
+    'Give the next thing a fair chance.',
+    'Less rushing. More living.',
+    'Keep your pace. It is yours.',
+    'Somewhere in the chaos, there is a bright bit.',
+    'Start small. Let the rest unfold.',
+    'You can change the mood of the next hour.',
+    'A quiet win is still a win.',
+    'Leave a little space for surprise.',
+    'Do the next good thing.',
+    'The day can turn around in small ways.',
+    'More moments. Fewer expectations.',
+    'Keep what feels real. Let the rest pass.',
+    'A new hour does not need a perfect plan.',
+    'Find one thing worth smiling about.',
+    'Same universe. Slightly different energy.',
+  ];
+
+  String get _timeGreeting {
+    final hour = _localNow.hour;
+    if (hour >= 5 && hour < 12) return 'morning';
+    if (hour >= 12 && hour < 17) return 'afternoon';
+    if (hour >= 17 && hour < 21) return 'evening';
+    return 'night';
+  }
+
+  String get _hourlyThought => _hourlyThoughts[_localNow.hour];
+
+  void _scheduleHourlyThoughtRefresh() {
+    _hourlyThoughtTimer?.cancel();
+    final now = DateTime.now();
+    final nextHour = DateTime(now.year, now.month, now.day, now.hour + 1);
+    final delay = nextHour.difference(now);
+    _hourlyThoughtTimer = Timer(
+      delay.isNegative || delay == Duration.zero
+          ? const Duration(seconds: 1)
+          : delay + const Duration(milliseconds: 80),
+      () {
+        if (!mounted) return;
+        setState(() => _localNow = DateTime.now());
+        _scheduleHourlyThoughtRefresh();
+      },
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (mounted) setState(() => _localNow = DateTime.now());
+      _scheduleHourlyThoughtRefresh();
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _scheduleHourlyThoughtRefresh();
 
     // HomeFeedPage is also exercised directly by widget tests and can be
     // embedded before the app-level Supabase initialization. Do not touch
@@ -1557,6 +1623,8 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _hourlyThoughtTimer?.cancel();
     _notificationSubscription?.cancel();
     super.dispose();
   }
@@ -1669,10 +1737,10 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
       Positioned(right: 8, top: 0,
         child: Icon(Icons.nightlight_round, size: 76, color: GCApp.lilac.withValues(alpha: .12))),
       Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Good morning,', style: TextStyle(color: Colors.white70, fontSize: 15)),
+        Text('Good $_timeGreeting,', style: const TextStyle(color: Colors.white70, fontSize: 15)),
         Text('${widget.firstName} ✦', maxLines: 1, overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 27, fontWeight: FontWeight.bold)),
-        const Text('Better days. Same chaos.', style: TextStyle(color: Colors.white70, fontSize: 13)),
+        Text(_hourlyThought, style: const TextStyle(color: Colors.white70, fontSize: 13)),
         const SizedBox(height: 16),
         const Text('Your space on GC starts here.', style: TextStyle(color: Colors.white70, fontSize: 13)),
       ]),
