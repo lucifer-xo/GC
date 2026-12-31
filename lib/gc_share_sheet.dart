@@ -9,6 +9,7 @@ import 'gc_profile.dart';
 import 'gc_push_notifications.dart';
 import 'gc_social_backend.dart';
 import 'gc_social_models.dart';
+import 'gc_loading.dart';
 
 class GCShareLinks {
   GCShareLinks._();
@@ -95,18 +96,17 @@ Future<void> showGCShareSheet(
 
   if (!context.mounted || action == null) return;
   try {
-    switch (action) {
-      case 'external':
-        await SharePlus.instance.share(ShareParams(text: text, title: title));
-      case 'forward':
-        await showGCForwardPicker(context, shareText: text);
-      case 'copy':
-        await Clipboard.setData(ClipboardData(text: link));
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('GC link copied.')),
-          );
-        }
+    if (action == 'external') {
+      await SharePlus.instance.share(ShareParams(text: text, title: title));
+    } else if (action == 'forward') {
+      await showGCForwardPicker(context, shareText: text);
+    } else if (action == 'copy') {
+      await Clipboard.setData(ClipboardData(text: link));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('GC link copied.')),
+        );
+      }
     }
   } catch (error) {
     if (context.mounted) {
@@ -271,7 +271,7 @@ class _GCForwardPickerState extends State<_GCForwardPicker> {
                                       ? const SizedBox(
                                           width: 20,
                                           height: 20,
-                                          child: CircularProgressIndicator(strokeWidth: 2),
+                                          child: GCLoadingMark(size: 20),
                                         )
                                       : const Icon(Icons.arrow_forward_ios_rounded, size: 15, color: Colors.white38),
                                   onTap: profile == null || _sendingTo != null
