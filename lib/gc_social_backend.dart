@@ -538,6 +538,7 @@ class GCSocialBackend {
 
   static const Set<String> _messageReactions = {
     '❤️', '😂', '😮', '😢', '👍', '🙏', '🔥',
+    '💯', '✅', '🥳', '👏', '😍',
   };
 
   static Future<List<Map<String, dynamic>>> fetchMessageReactions(
