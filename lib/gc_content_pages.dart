@@ -1665,6 +1665,7 @@ class _GCReelsFeedState extends State<GCReelsFeed> {
         itemCount: _reels.length,
         onPageChanged: (index) => setState(() => _activeIndex = index),
         itemBuilder: (context, index) => _GCReelPlayer(
+          key: ValueKey(_reels[index].id),
           item: _reels[index],
           isActive: widget.isActive && index == _activeIndex,
           currentUserId: widget.currentUserId,
@@ -1689,6 +1690,7 @@ class _GCReelPlayer extends StatefulWidget {
   final String? currentUserId;
   final VoidCallback? onDeleted;
   const _GCReelPlayer({
+    super.key,
     required this.item,
     required this.isActive,
     this.currentUserId,
