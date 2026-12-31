@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -2042,6 +2043,7 @@ class _GCMediaMessage extends StatefulWidget {
 
 class _GCMediaMessageState extends State<_GCMediaMessage> {
   String? mediaUrl;
+  File? mediaFile;
   bool loading = true;
   int refreshCount = 0;
 
@@ -2062,10 +2064,18 @@ class _GCMediaMessageState extends State<_GCMediaMessage> {
 
   Future<void> _refresh() async {
     if (!mounted) return;
-    setState(() { loading = true; mediaUrl = null; });
+    setState(() { loading = true; mediaUrl = null; mediaFile = null; });
     try {
+      final cached = await GCSocialBackend.existingCachedMessageMediaFile(
+        widget.message.mediaPath!,
+      );
+      if (cached != null) {
+        if (mounted) setState(() { mediaFile = cached; loading = false; });
+        return;
+      }
       final url = await GCSocialBackend.createMediaUrl(widget.message.mediaPath!);
       if (mounted) setState(() { mediaUrl = url; loading = false; });
+      unawaited(GCSocialBackend.cachedMessageMediaFile(widget.message.mediaPath!));
     } catch (_) {
       if (mounted) setState(() => loading = false);
     }
@@ -2079,42 +2089,70 @@ class _GCMediaMessageState extends State<_GCMediaMessage> {
 
   @override
   Widget build(BuildContext context) {
-    if (loading) {
-      return const SizedBox(width: 180, height: 120, child: Center(child: CircularProgressIndicator(strokeWidth: 2)));
-    }
+    final file = mediaFile;
     final url = mediaUrl;
-    if (url == null) {
+    if (loading) {
+      return Container(
+        width: 180,
+        height: 120,
+        decoration: BoxDecoration(
+          color: const Color(0xFF242033),
+          borderRadius: BorderRadius.circular(12),
+        ),
+      );
+    }
+    if (file == null && url == null) {
       return SizedBox(width: 180, height: 90, child: Center(child: TextButton(onPressed: _retryExpiredUrl, child: const Text('Reload media'))));
     }
     if (widget.message.type == GCMessageType.video) {
-      return _GCVideoPlayer(key: ValueKey(url), url: url, onExpired: _retryExpiredUrl);
+      return _GCVideoPlayer(
+        key: ValueKey(file?.path ?? url),
+        url: url,
+        file: file,
+        onExpired: _retryExpiredUrl,
+      );
     }
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
-      child: Image.network(
-        url,
-        width: 220,
-        fit: BoxFit.cover,
-        loadingBuilder: (context, child, progress) => progress == null
-            ? child
-            : const SizedBox(width: 180, height: 120, child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
-        errorBuilder: (_, _, _) {
-          if (refreshCount == 0) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) _retryExpiredUrl();
-            });
-          }
-          return SizedBox(width: 180, height: 90, child: Center(child: TextButton(onPressed: _retryExpiredUrl, child: const Text('Reload media'))));
-        },
-      ),
+      child: file != null
+          ? Image.file(file, width: 220, fit: BoxFit.cover)
+          : Image.network(
+              url!,
+              width: 220,
+              fit: BoxFit.cover,
+              loadingBuilder: (context, child, progress) => progress == null
+                  ? child
+                  : Container(
+                      width: 180,
+                      height: 120,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF242033),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+              errorBuilder: (_, _, _) {
+                if (refreshCount == 0) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) _retryExpiredUrl();
+                  });
+                }
+                return SizedBox(width: 180, height: 90, child: Center(child: TextButton(onPressed: _retryExpiredUrl, child: const Text('Reload media'))));
+              },
+            ),
     );
   }
 }
 
 class _GCVideoPlayer extends StatefulWidget {
-  final String url;
+  final String? url;
+  final File? file;
   final VoidCallback onExpired;
-  const _GCVideoPlayer({super.key, required this.url, required this.onExpired});
+  const _GCVideoPlayer({
+    super.key,
+    required this.url,
+    required this.file,
+    required this.onExpired,
+  });
 
   @override
   State<_GCVideoPlayer> createState() => _GCVideoPlayerState();
@@ -2127,7 +2165,9 @@ class _GCVideoPlayerState extends State<_GCVideoPlayer> {
   @override
   void initState() {
     super.initState();
-    controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+    controller = widget.file != null
+        ? VideoPlayerController.file(widget.file!)
+        : VideoPlayerController.networkUrl(Uri.parse(widget.url!));
     initialized = controller.initialize();
   }
 
@@ -2150,7 +2190,7 @@ class _GCVideoPlayerState extends State<_GCVideoPlayer> {
           );
         }
         if (snapshot.connectionState != ConnectionState.done) {
-          return const SizedBox(width: 200, height: 110, child: Center(child: CircularProgressIndicator(strokeWidth: 2)));
+          return Container(width: 200, height: 110, decoration: BoxDecoration(color: const Color(0xFF242033), borderRadius: BorderRadius.circular(12)));
         }
         return SizedBox(
           width: 230,
