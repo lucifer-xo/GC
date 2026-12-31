@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
+import 'gc_loading.dart';
 
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
@@ -818,13 +819,13 @@ class _GCStoryStudioPageState extends State<GCStoryStudioPage> {
                       ),
                     if (_initialLayersLoading)
                       const Positioned.fill(
-                        child: ColoredBox(color: Color(0x55000000), child: Center(child: CircularProgressIndicator(color: _studioAccent))),
+                        child: ColoredBox(color: Color(0x55000000), child: Center(child: GCLoadingMark(size: 22))),
                       ),
                     if (_publishing)
                       const Positioned.fill(
                         child: ColoredBox(
                           color: Color(0x99000000),
-                          child: Center(child: CircularProgressIndicator(color: _studioAccent)),
+                          child: Center(child: GCLoadingMark(size: 22)),
                         ),
                       ),
                     Positioned(
@@ -1304,7 +1305,7 @@ class _StoryStudioBackgroundState extends State<_StoryStudioBackground> {
       return const Center(child: Icon(Icons.video_file_outlined, color: _studioAccent, size: 44));
     }
     if (controller == null || !controller.value.isInitialized) {
-      return const Center(child: CircularProgressIndicator(color: _studioAccent));
+      return const Center(child: GCLoadingMark(size: 22));
     }
     return SizedBox.expand(
       child: FittedBox(
