@@ -102,15 +102,36 @@ class _GCStoryStudioPageState extends State<GCStoryStudioPage> {
   Future<Uint8List> _buildGradientBackground() async {
     const width = 720;
     const height = 1280;
+    final sourceBytes = await widget.media.first.file.readAsBytes();
+    final codec = await ui.instantiateImageCodec(sourceBytes, targetWidth: 48, targetHeight: 48);
+    final frame = await codec.getNextFrame();
+    final pixels = await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final sampled = <Color>[];
+    if (pixels != null) {
+      for (final point in [6, 18, 30, 42]) {
+        final offset = (point * 48 + point) * 4;
+        sampled.add(Color.fromARGB(
+          255,
+          pixels.getUint8(offset),
+          pixels.getUint8(offset + 1),
+          pixels.getUint8(offset + 2),
+        ));
+      }
+    }
+    frame.image.dispose();
+    codec.dispose();
+    final palette = sampled.length == 4
+        ? sampled.map((color) => Color.lerp(color, const Color(0xFF080812), .30)!).toList()
+        : const [Color(0xFF24164A), Color(0xFF65418A), Color(0xFFB36B91), Color(0xFF202A50)];
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()));
     final bounds = Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble());
     final paint = Paint()
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF24164A), Color(0xFF65418A), Color(0xFFB36B91), Color(0xFF202A50)],
-        stops: [0, .36, .72, 1],
+        colors: palette,
+        stops: const [0, .36, .72, 1],
       ).createShader(bounds);
     canvas.drawRect(bounds, paint);
     final picture = recorder.endRecording();
