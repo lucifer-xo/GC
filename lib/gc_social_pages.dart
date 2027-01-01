@@ -1947,10 +1947,23 @@ class _GCConversationPageState extends State<GCConversationPage> {
                                         )),
                                     );
                                   }
-                                  final externalMatch = RegExp(r'https?://[^\\s]+', caseSensitive: false).firstMatch(body);
+                                  final externalMatch = RegExp(r'https?://[^\s]+', caseSensitive: false).firstMatch(body);
                                   final externalUri = externalMatch == null
                                       ? null
-                                      : Uri.tryParse(externalMatch.group(0)!.replaceAll(RegExp(r'[),.!?]+
+                                      : Uri.tryParse(externalMatch.group(0)!.replaceAll(RegExp(r'[),.!?]+$'), ''));
+                                  if (externalUri != null &&
+                                      (externalUri.scheme == 'http' || externalUri.scheme == 'https') &&
+                                      externalUri.host.isNotEmpty) {
+                                    return GCExternalLinkMessageCard(
+                                      uri: externalUri,
+                                      message: body.replaceFirst(externalMatch!.group(0)!, '').trim(),
+                                    );
+                                  }
+                                  return Text(
+                                    body,
+                                    style: const TextStyle(color: Colors.white, height: 1.4),
+                                  );
+                                }),
                               if (showMessageTime) ...[
                                 const SizedBox(height: 5),
                                 Row(mainAxisSize: MainAxisSize.min, children: [
