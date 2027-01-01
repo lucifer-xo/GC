@@ -20,6 +20,7 @@ import 'gc_media_picker.dart';
 import 'gc_story_pages.dart';
 import 'gc_safety_pages.dart';
 import 'gc_loading.dart';
+import 'gc_name_fonts.dart';
 import 'gc_share_sheet.dart';
 import 'gc_share_router.dart';
 
@@ -253,38 +254,42 @@ class _ProfileAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = imageUrl;
-    return CircleAvatar(
-      radius: size / 2,
-      backgroundColor: const Color(0xFF211B35),
-      child: url == null || url.isEmpty
-          ? _fallback()
-          : ClipOval(
-              child: Image.network(
+    final decodeSize = (size * MediaQuery.devicePixelRatioOf(context))
+        .round()
+        .clamp(96, 512)
+        .toInt();
+    return SizedBox.square(
+      dimension: size,
+      child: ClipOval(
+        child: url == null || url.isEmpty
+            ? ColoredBox(
+                color: const Color(0xFF211B35),
+                child: _fallback(),
+              )
+            : Image.network(
                 url,
                 width: size,
                 height: size,
-                cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
-                    .round()
-                    .clamp(96, 512)
-                    .toInt(),
-                cacheHeight: (size * MediaQuery.devicePixelRatioOf(context))
-                    .round()
-                    .clamp(96, 512)
-                    .toInt(),
                 fit: BoxFit.cover,
+                alignment: Alignment.center,
+                cacheWidth: decodeSize,
+                cacheHeight: decodeSize,
                 filterQuality: FilterQuality.low,
-                errorBuilder: (context, error, stackTrace) => _fallback(),
+                errorBuilder: (context, error, stackTrace) => ColoredBox(
+                  color: const Color(0xFF211B35),
+                  child: _fallback(),
+                ),
               ),
-            ),
+      ),
     );
   }
 
   Widget _fallback() {
-    // Convert malformed surrogate sequences to safe replacement runes before
-    // passing user-controlled initials to Flutter's text painter.
     final safeInitials = String.fromCharCodes(initials.runes);
     if (safeInitials == '?') {
-      return Icon(Icons.person_rounded, color: GCApp.lilac, size: size * .52);
+      return Center(
+        child: Icon(Icons.person_rounded, color: GCApp.lilac, size: size * .52),
+      );
     }
     return Center(
       child: Text(
@@ -3121,8 +3126,7 @@ class _GCProfileBannerState extends State<_GCProfileBanner> {
           fit: BoxFit.cover,
           onError: (_, _) {},
         ),
-        border: Border(bottom: BorderSide(color: GCApp.lilac.withValues(alpha: .18))),
-        boxShadow: [BoxShadow(color: GCApp.primary.withValues(alpha: .10), blurRadius: 24, spreadRadius: -10)],
+
       ),
       child: Stack(children: [
         Positioned.fill(
@@ -3132,12 +3136,13 @@ class _GCProfileBannerState extends State<_GCProfileBanner> {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Colors.black.withValues(alpha: .02),
+                  Colors.black.withValues(alpha: .015),
                   Colors.black.withValues(alpha: .08),
-                  GCApp.background.withValues(alpha: .72),
+                  GCApp.background.withValues(alpha: .62),
+                  GCApp.background.withValues(alpha: .94),
                   GCApp.background,
                 ],
-                stops: const [0, .36, .72, 1],
+                stops: const [0, .34, .66, .88, 1],
               ),
             ),
           ),
@@ -3574,7 +3579,10 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
             ),
           ),
           const SizedBox(height: 8),
-          Text(value.fullName, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.5)),
+          GCProfileNameText(
+            profile: value,
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.5),
+          ),
           const SizedBox(height: 4),
           Text(value.handle, style: const TextStyle(color: GCApp.lilac, fontSize: 14, fontWeight: FontWeight.w600)),
           if (value.bio.trim().isNotEmpty) ...[
@@ -3788,8 +3796,12 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           const SizedBox(height: 12),
-          Text(profile.fullName, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.5)),
+          GCProfileNameText(
+            profile: profile,
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.5),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           const SizedBox(height: 4),
           Text(profile.handle, style: const TextStyle(color: GCApp.lilac, fontSize: 14, fontWeight: FontWeight.w600)),
           const SizedBox(height: 10),
