@@ -1487,8 +1487,16 @@ class _GCConversationPageState extends State<GCConversationPage> {
               Expanded(child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(nickname?.isNotEmpty == true ? nickname! : widget.otherPerson.fullName,
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  if (nickname?.isNotEmpty == true)
+                    Text(
+                      nickname!,
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                    )
+                  else
+                    GCProfileNameText(
+                      profile: widget.otherPerson,
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                    ),
                   Text(widget.otherPerson.handle, style: const TextStyle(color: Color(0xFFD8B4FE), fontSize: 12)),
                 ],
               )),
@@ -1744,7 +1752,13 @@ class _GCConversationPageState extends State<GCConversationPage> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(nickname?.isNotEmpty == true ? nickname! : widget.otherPerson.fullName, style: const TextStyle(fontSize: 16)),
+                if (nickname?.isNotEmpty == true)
+                  Text(nickname!, style: const TextStyle(fontSize: 16))
+                else
+                  GCProfileNameText(
+                    profile: widget.otherPerson,
+                    style: const TextStyle(fontSize: 16),
+                  ),
                 Text(
                   otherTyping ? 'Typing…' : widget.otherPerson.handle,
                   style: TextStyle(
