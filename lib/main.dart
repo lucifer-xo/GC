@@ -188,10 +188,12 @@ class _ProfileAvatar extends StatelessWidget {
                 height: size,
                 cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
                     .round()
-                    .clamp(96, 512),
+                    .clamp(96, 512)
+                    .toInt(),
                 cacheHeight: (size * MediaQuery.devicePixelRatioOf(context))
                     .round()
-                    .clamp(96, 512),
+                    .clamp(96, 512)
+                    .toInt(),
                 fit: BoxFit.cover,
                 filterQuality: FilterQuality.low,
                 errorBuilder: (context, error, stackTrace) => _fallback(),
