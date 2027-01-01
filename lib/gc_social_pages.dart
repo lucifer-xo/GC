@@ -562,14 +562,63 @@ class _GCChatsPageState extends State<GCChatsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(20, 17, 18, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Expanded(child: Text('Messages', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800))),
-                IconButton(
-                  tooltip: 'Find a friend to message',
-                  onPressed: widget.onOpenSearch,
-                  icon: const Icon(Icons.edit_square, color: Color(0xFFD8B4FE)),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Messages',
+                            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -.5),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'Your conversations, all in one place.',
+                            style: TextStyle(color: Colors.white54, fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Material(
+                      color: const Color(0xFF2C2041),
+                      borderRadius: BorderRadius.circular(14),
+                      child: IconButton(
+                        tooltip: 'Start a conversation',
+                        onPressed: widget.onOpenSearch,
+                        icon: const Icon(Icons.edit_square_rounded, color: Color(0xFFD8B4FE)),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Material(
+                  color: const Color(0xFF171625),
+                  borderRadius: BorderRadius.circular(15),
+                  child: InkWell(
+                    onTap: widget.onOpenSearch,
+                    borderRadius: BorderRadius.circular(15),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.search_rounded, color: Color(0xFFD8B4FE), size: 19),
+                          const SizedBox(width: 9),
+                          const Expanded(
+                            child: Text(
+                              'Find someone by name or GC ID',
+                              style: TextStyle(color: Colors.white54, fontSize: 12),
+                            ),
+                          ),
+                          const Icon(Icons.arrow_forward_rounded, color: Colors.white38, size: 16),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -615,16 +664,43 @@ class _GCChatsPageState extends State<GCChatsPage> {
                   }
                   final items = snapshot.data ?? const [];
                   if (items.isEmpty) {
-                    return ListView(children: const [
-                      SizedBox(height: 120),
-                      Center(child: Icon(Icons.forum_outlined, size: 48, color: Color(0xFFD8B4FE))),
-                      SizedBox(height: 14),
-                      Center(child: Text('No conversations yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
-                      Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Text("Search for a friend's GC ID or username to open their profile and start a message. A chat appears here after your first message is sent.", textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, height: 1.5)),
-                      ),
-                    ]);
+                    return ListView(
+                      padding: const EdgeInsets.fromLTRB(24, 62, 24, 24),
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 76,
+                            height: 76,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: const Color(0xFF8B5CF6).withValues(alpha: .14),
+                              border: Border.all(color: const Color(0xFFD8B4FE).withValues(alpha: .22)),
+                            ),
+                            child: const Icon(Icons.forum_outlined, size: 34, color: Color(0xFFD8B4FE)),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        const Text(
+                          'Your inbox starts here',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          "Search for a friend's GC ID or username, open their profile and send your first message. Your conversation will appear here.",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.white54, height: 1.5, fontSize: 12),
+                        ),
+                        const SizedBox(height: 18),
+                        Center(
+                          child: FilledButton.icon(
+                            onPressed: widget.onOpenSearch,
+                            icon: const Icon(Icons.person_search_rounded, size: 17),
+                            label: const Text('Find people'),
+                          ),
+                        ),
+                      ],
+                    );
                   }
                   return ListView.separated(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
