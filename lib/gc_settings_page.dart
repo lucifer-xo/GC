@@ -551,6 +551,7 @@ class _GCManagedAccountsPageState extends State<_GCManagedAccountsPage> {
       }
       if (!mounted) return;
       final current = await _ids;
+      if (!mounted) return;
       setState(() => _ids = Future.value(current.where((value) => value != id).toList()));
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(_muted ? 'Account unmuted.' : 'Account unblocked.')),
@@ -823,7 +824,7 @@ class GCSavedPostsPage extends StatelessWidget {
         title: const Text('Saved posts & reels'),
       ),
       body: userId == null
-          ? const Center(child: Text('Sign in to view saved posts.'))
+          ? Center(child: Text('Sign in to view saved posts.'))
           : GCContentFeed(
               contentType: 'all',
               currentUserId: userId,
