@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ class GCShareCardData {
   final String subtitle;
   final String link;
   final String? previewImageUrl;
+  final String? previewImageFilePath;
 
   const GCShareCardData({
     required this.kind,
@@ -27,6 +29,7 @@ class GCShareCardData {
     required this.subtitle,
     required this.link,
     this.previewImageUrl,
+    this.previewImageFilePath,
   });
 
   String encodeBody(String fallbackText) {
@@ -215,15 +218,23 @@ Future<void> showGCShareSheet(
                         child: SizedBox(
                           width: 68,
                           height: 68,
-                          child: shareCard?.previewImageUrl != null
-                              ? Image.network(
-                                  shareCard!.previewImageUrl!,
+                          child: shareCard?.previewImageFilePath != null
+                              ? Image.file(
+                                  File(shareCard!.previewImageFilePath!),
                                   fit: BoxFit.cover,
                                   cacheWidth: 204,
                                   filterQuality: FilterQuality.low,
                                   errorBuilder: (_, _, _) => _sharePreviewFallback(shareCard?.kind),
                                 )
-                              : _sharePreviewFallback(shareCard?.kind),
+                              : shareCard?.previewImageUrl != null
+                                  ? Image.network(
+                                      shareCard!.previewImageUrl!,
+                                      fit: BoxFit.cover,
+                                      cacheWidth: 204,
+                                      filterQuality: FilterQuality.low,
+                                      errorBuilder: (_, _, _) => _sharePreviewFallback(shareCard?.kind),
+                                    )
+                                  : _sharePreviewFallback(shareCard?.kind),
                         ),
                       ),
                       const SizedBox(width: 12),
