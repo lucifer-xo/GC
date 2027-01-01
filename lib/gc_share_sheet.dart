@@ -234,7 +234,7 @@ Future<void> showGCShareSheet(
                                       filterQuality: FilterQuality.low,
                                       errorBuilder: (_, _, _) => _sharePreviewFallback(shareCard.kind),
                                     )
-                                  : _sharePreviewFallback(shareCard.kind),
+                                  : _sharePreviewFallback(shareCard?.kind),
                         ),
                       ),
                       const SizedBox(width: 12),
