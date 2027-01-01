@@ -3019,8 +3019,9 @@ class _GCProfileBannerState extends State<_GCProfileBanner> {
               GCApp.background.withValues(alpha: .94),
             ],
             stops: const [0, .48, 1],
-          )),
-        ))),
+          ),
+        ),
+        ),
         Positioned(right: -38, top: -68, child: Container(
           width: 190, height: 190,
           decoration: BoxDecoration(shape: BoxShape.circle,
