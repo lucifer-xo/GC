@@ -9,6 +9,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
@@ -80,7 +81,7 @@ class GCBackend {
   GCBackend._();
 
   static const String _profileColumns =
-      'id, username, full_name, bio, avatar_url, banner_url, banner_style, is_private, created_at, updated_at';
+      'id, username, full_name, bio, avatar_url, banner_url, banner_style, name_font, name_font_url, is_private, created_at, updated_at';
 
   static bool _initialized = false;
 
@@ -221,6 +222,8 @@ class GCBackend {
         'avatar_url': profile.avatarUrl,
         'banner_url': profile.bannerUrl,
         'banner_style': profile.bannerStyle,
+        'name_font': profile.nameFont,
+        'name_font_url': profile.nameFontUrl,
         'is_private': profile.isPrivate,
         'created_at': profile.createdAt?.toIso8601String(),
         'updated_at': profile.updatedAt?.toIso8601String(),
@@ -351,6 +354,116 @@ class GCBackend {
         );
       }
       return GCProfile.fromMap(row);
+    });
+  }
+
+  /// Selects one of GC's supported profile display-name fonts.
+  static Future<GCProfile> setProfileNameFont({
+    required String userId,
+    required String font,
+  }) {
+    const allowed = {
+      'default',
+      'jersey15',
+      'playwriteAuTasGuides',
+      'metalMania',
+      'bebasNeue',
+    };
+    return _guard(() async {
+      if (currentUser?.id != userId) {
+        throw const GCException(
+          GCErrorKind.notSignedIn,
+          'Please sign in again before changing your name font.',
+        );
+      }
+      if (!allowed.contains(font)) {
+        throw const GCException(
+          GCErrorKind.generic,
+          'That name font is not available.',
+        );
+      }
+      final row = await _client
+          .from('profiles')
+          .update({'name_font': font, 'name_font_url': null})
+          .eq('id', userId)
+          .select(_profileColumns)
+          .maybeSingle();
+      if (row == null) {
+        throw const GCException(
+          GCErrorKind.profileMissing,
+          'Your profile could not be found. Restart GC and try again.',
+        );
+      }
+      final profile = GCProfile.fromMap(row);
+      await _saveProfileLocally(profile);
+      return profile;
+    });
+  }
+
+  /// Uploads a user's own TTF/OTF font and publishes its URL on their profile.
+  static Future<GCProfile> uploadProfileNameFont({
+    required String userId,
+    required Uint8List bytes,
+    required String extension,
+  }) {
+    return _guard(() async {
+      if (currentUser?.id != userId) {
+        throw const GCException(
+          GCErrorKind.notSignedIn,
+          'Please sign in again before uploading a name font.',
+        );
+      }
+      if (bytes.length < 12 || bytes.length > 2 * 1024 * 1024) {
+        throw const GCException(
+          GCErrorKind.generic,
+          'Choose a valid font file smaller than 2 MB.',
+        );
+      }
+
+      final normalized = extension.toLowerCase().replaceAll('.', '');
+      const mimeTypes = <String, String>{
+        'ttf': 'font/ttf',
+        'otf': 'font/otf',
+      };
+      final contentType = mimeTypes[normalized];
+      final signature = String.fromCharCodes(bytes.take(4));
+      final isTrueType = bytes[0] == 0 &&
+          bytes[1] == 1 &&
+          bytes[2] == 0 &&
+          bytes[3] == 0;
+      if (contentType == null || !(signature == 'OTTO' || isTrueType)) {
+        throw const GCException(
+          GCErrorKind.generic,
+          'Choose a valid .ttf or .otf font file.',
+        );
+      }
+
+      final path = '$userId/name-${DateTime.now().microsecondsSinceEpoch}.$normalized';
+      await _client.storage.from('gc-profile-fonts').uploadBinary(
+        path,
+        bytes,
+        fileOptions: FileOptions(
+          contentType: contentType,
+          cacheControl: '3600',
+          upsert: false,
+        ),
+      );
+      final url = _client.storage.from('gc-profile-fonts').getPublicUrl(path);
+      final row = await _client
+          .from('profiles')
+          .update({'name_font': 'custom', 'name_font_url': url})
+          .eq('id', userId)
+          .select(_profileColumns)
+          .maybeSingle();
+      if (row == null) {
+        throw const GCException(
+          GCErrorKind.profileMissing,
+          'Your profile could not be found. Restart GC and try again.',
+        );
+      }
+      final profile = GCProfile.fromMap(row);
+      await _saveProfileLocally(profile);
+      return profile;
     });
   }
 
