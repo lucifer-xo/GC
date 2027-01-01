@@ -3350,20 +3350,28 @@ class _GCProfileHero extends StatelessWidget {
                   size: 108,
                 ),
               ),
-              const Spacer(),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    GCFriendsCount(
-                      userId: profile.id,
-                      expanded: true,
-                      onTap: onFriendsTap,
+              Expanded(
+                child: Align(
+                  alignment: Alignment.bottomRight,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.bottomRight,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          GCFriendsCount(
+                            userId: profile.id,
+                            expanded: true,
+                            onTap: onFriendsTap,
+                          ),
+                          const SizedBox(width: 8),
+                          _GCProfileContentCount(userId: profile.id),
+                        ],
+                      ),
                     ),
-                    const SizedBox(width: 14),
-                    _GCProfileContentCount(userId: profile.id),
-                  ],
+                  ),
                 ),
               ),
             ],
