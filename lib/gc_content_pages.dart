@@ -965,13 +965,10 @@ class GCContentCard extends StatefulWidget {
   State<GCContentCard> createState() => _GCContentCardState();
 }
 
-class _GCContentCardState extends State<GCContentCard> with AutomaticKeepAliveClientMixin<GCContentCard> {
+class _GCContentCardState extends State<GCContentCard> {
   late GCContentItem _item;
   bool _likeInProgress = false;
   late bool _isPinned;
-
-  @override
-  bool get wantKeepAlive => _item.isReel;
 
   @override
   void initState() {
@@ -1162,7 +1159,6 @@ class _GCContentCardState extends State<GCContentCard> with AutomaticKeepAliveCl
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
     return Container(
       decoration: BoxDecoration(color: _contentSurface, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withValues(alpha: .05))),
       clipBehavior: Clip.antiAlias,
