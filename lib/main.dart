@@ -4167,6 +4167,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
   bool removeBannerRequested = false;
   bool usePresetBannerRequested = false;
   String selectedNameFont = 'default';
+  String selectedNameFontCategory = 'Clean & modern';
   Uint8List? selectedNameFontBytes;
   String? selectedNameFontExtension;
   String? selectedNameFontFileName;
@@ -4655,33 +4656,108 @@ class _EditProfilePageState extends State<_EditProfilePage> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                const Text(
+                  'Browse styles',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 9),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final category in GCNameFonts.categories.keys)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 7),
+                          child: ChoiceChip(
+                            label: Text(category),
+                            selected: selectedNameFontCategory == category,
+                            onSelected: busy
+                                ? null
+                                : (selected) {
+                                    if (selected) {
+                                      setState(() => selectedNameFontCategory = category);
+                                    }
+                                  },
+                            selectedColor: const Color(0xFF6C3EC6),
+                            backgroundColor: const Color(0xFF242033),
+                            labelStyle: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            side: BorderSide(
+                              color: selectedNameFontCategory == category
+                                  ? GCApp.lilac
+                                  : Colors.white12,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final entry in GCNameFonts.labels.entries.where((entry) => entry.key != 'custom'))
+                    ChoiceChip(
+                      label: const Text('GC Default'),
+                      selected: selectedNameFont == 'default',
+                      onSelected: busy
+                          ? null
+                          : (selected) {
+                              if (!selected) return;
+                              setState(() {
+                                selectedNameFont = 'default';
+                                selectedNameFontBytes = null;
+                                selectedNameFontExtension = null;
+                                selectedNameFontFileName = null;
+                              });
+                            },
+                      selectedColor: const Color(0xFF6C3EC6),
+                      backgroundColor: const Color(0xFF242033),
+                      labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                      side: BorderSide(
+                        color: selectedNameFont == 'default' ? GCApp.lilac : Colors.white12,
+                      ),
+                    ),
+                    for (final key in GCNameFonts.categories[selectedNameFontCategory] ?? const <String>[])
                       ChoiceChip(
-                        label: Text(entry.value),
-                        selected: selectedNameFont == entry.key,
-                        onSelected: busy ? null : (value) {
-                          if (!value) return;
-                          setState(() {
-                            selectedNameFont = entry.key;
-                            selectedNameFontBytes = null;
-                            selectedNameFontExtension = null;
-                            selectedNameFontFileName = null;
-                          });
-                        },
+                        label: Text(GCNameFonts.labels[key] ?? key),
+                        selected: selectedNameFont == key,
+                        onSelected: busy
+                            ? null
+                            : (selected) {
+                                if (!selected) return;
+                                setState(() {
+                                  selectedNameFont = key;
+                                  selectedNameFontBytes = null;
+                                  selectedNameFontExtension = null;
+                                  selectedNameFontFileName = null;
+                                });
+                              },
                         selectedColor: const Color(0xFF6C3EC6),
                         backgroundColor: const Color(0xFF242033),
                         labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
                         side: BorderSide(
-                          color: selectedNameFont == entry.key
-                              ? GCApp.lilac
-                              : Colors.white12,
+                          color: selectedNameFont == key ? GCApp.lilac : Colors.white12,
                         ),
                       ),
                   ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  selectedNameFont == 'default'
+                      ? 'GC Default'
+                      : (GCNameFonts.labels[selectedNameFont] ?? 'Custom font'),
+                  style: const TextStyle(
+                    color: GCApp.lilac,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 SizedBox(
