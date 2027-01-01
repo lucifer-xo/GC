@@ -723,7 +723,7 @@ class _GCNotificationSettingsPageState extends State<GCNotificationSettingsPage>
     backgroundColor: _settingsBackground,
     appBar: AppBar(backgroundColor: _settingsBackground, title: const Text('Notifications')),
     body: loading
-        ? const ListView(padding: EdgeInsets.all(18), children: [_GCSettingsRowsSkeleton(rows: 3)])
+        ? ListView(padding: const EdgeInsets.all(18), children: const [_GCSettingsRowsSkeleton(rows: 3)])
         : ListView(
             padding: const EdgeInsets.all(18),
             children: [
