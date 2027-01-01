@@ -114,6 +114,7 @@ class _GCMediaPickerPageState extends State<GCMediaPickerPage> {
         type: _requestType,
         hasAll: true,
         onlyAll: false,
+        orderBy: const [OrderOption(type: OrderOptionType.createDate, asc: false)],
       );
       if (!mounted) return;
       if (albums.isEmpty) {
