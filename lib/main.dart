@@ -2884,8 +2884,27 @@ class _UserSearchPageState extends State<UserSearchPage> {
 
   Widget _buildResults() {
     if (loading) {
-      return const Center(
-        child: GCLoadingMark(size: 28, color: GCApp.lilac),
+      return ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        itemCount: 6,
+        separatorBuilder: (_, _) => const SizedBox(height: 8),
+        itemBuilder: (_, _) => const Row(
+          children: [
+            CircleAvatar(radius: 22, backgroundColor: Color(0xFF242033)),
+            SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  GCLoadingBlock(width: 138, height: 12, radius: 6),
+                  SizedBox(height: 8),
+                  GCLoadingBlock(width: 94, height: 9, radius: 5),
+                ],
+              ),
+            ),
+            GCLoadingBlock(width: 62, height: 9, radius: 5),
+          ],
+        ),
       );
     }
     if (errorText != null) {
@@ -3151,26 +3170,90 @@ class _GCPublicProfileSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.all(18),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Container(height: 150, decoration: BoxDecoration(color: GCApp.surface, borderRadius: BorderRadius.circular(20))),
-      const SizedBox(height: 16),
-      Row(children: [
-        const CircleAvatar(radius: 48, backgroundColor: Color(0xFF29223B)),
-        const SizedBox(width: 14),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(height: 13, width: 145, decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(8))),
-          const SizedBox(height: 10),
-          Container(height: 9, width: 90, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .06), borderRadius: BorderRadius.circular(8))),
-        ])),
-      ]),
-      const SizedBox(height: 20),
-      Container(height: 42, decoration: BoxDecoration(color: GCApp.surface, borderRadius: BorderRadius.circular(14))),
-      const SizedBox(height: 16),
-      Row(children: List.generate(3, (_) => Expanded(child: Container(height: 112, margin: const EdgeInsets.all(2), decoration: BoxDecoration(color: GCApp.surface, borderRadius: BorderRadius.circular(8)))))),
-      const SizedBox(height: 5),
-      Row(children: List.generate(3, (_) => Expanded(child: Container(height: 112, margin: const EdgeInsets.all(2), decoration: BoxDecoration(color: GCApp.surface, borderRadius: BorderRadius.circular(8)))))),
-    ]),
+    padding: const EdgeInsets.fromLTRB(18, 12, 18, 30),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 356,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: -18,
+                right: -18,
+                top: -12,
+                child: Container(
+                  height: 368,
+                  decoration: BoxDecoration(
+                    borderRadius: const BorderRadius.vertical(
+                      bottom: Radius.circular(32),
+                    ),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        const Color(0xFF39265B),
+                        const Color(0xFF1B1B35),
+                        GCApp.background,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const Positioned(
+                left: 8,
+                top: 12,
+                child: GCLoadingBlock(width: 116, height: 14, radius: 7),
+              ),
+              const Positioned(
+                left: 12,
+                bottom: 0,
+                child: CircleAvatar(
+                  radius: 57,
+                  backgroundColor: Color(0xFF29223B),
+                ),
+              ),
+              const Positioned(
+                right: 16,
+                bottom: 18,
+                child: GCLoadingBlock(width: 64, height: 30, radius: 12),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        const GCLoadingBlock(width: 174, height: 18, radius: 8),
+        const SizedBox(height: 9),
+        const GCLoadingBlock(width: 112, height: 11, radius: 6),
+        const SizedBox(height: 18),
+        const GCLoadingBlock(height: 46, radius: 15),
+        const SizedBox(height: 18),
+        Row(
+          children: List.generate(
+            3,
+            (_) => const Expanded(
+              child: Padding(
+                padding: EdgeInsets.all(2),
+                child: GCLoadingBlock(height: 112, radius: 8),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 5),
+        Row(
+          children: List.generate(
+            3,
+            (_) => const Expanded(
+              child: Padding(
+                padding: EdgeInsets.all(2),
+                child: GCLoadingBlock(height: 112, radius: 8),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
   );
 }
 
