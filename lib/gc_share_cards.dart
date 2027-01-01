@@ -85,7 +85,7 @@ class _GCSharedItemMessageCardState extends State<GCSharedItemMessageCard> {
     final profile = _profile;
     final heading = isProfile
         ? (profile?.fullName ?? widget.card.title)
-        : (item?.isReel == true ? 'Reel' : 'Post');
+        : '@${item?.username ?? widget.card.title}';
     final subtitle = isProfile
         ? (profile?.handle ?? widget.card.subtitle)
         : (item?.caption ?? widget.card.subtitle);
