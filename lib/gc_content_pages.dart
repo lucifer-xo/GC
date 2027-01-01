@@ -254,7 +254,14 @@ class _GCDraftsPageState extends State<GCDraftsPage> {
       ],
     ),
     body: _loading
-        ? const Center(child: GCLoadingMark(size: 28, color: _contentAccent))
+        ? ListView(
+            padding: const EdgeInsets.all(14),
+            children: const [
+              _GCContentCardSkeleton(),
+              SizedBox(height: 14),
+              _GCContentCardSkeleton(),
+            ],
+          )
         : _error != null
             ? Center(child: Padding(
                 padding: const EdgeInsets.all(24),
