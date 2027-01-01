@@ -18,6 +18,7 @@ class GCShareCardData {
   final String title;
   final String subtitle;
   final String link;
+  final String? previewImageUrl;
 
   const GCShareCardData({
     required this.kind,
@@ -25,6 +26,7 @@ class GCShareCardData {
     required this.title,
     required this.subtitle,
     required this.link,
+    this.previewImageUrl,
   });
 
   String encodeBody(String fallbackText) {
@@ -84,6 +86,21 @@ class GCShareLinks {
     pathSegments: ['reel', id],
   );
 }
+
+Widget _sharePreviewFallback(String? kind) => Container(
+  color: const Color(0xFF0D0C16),
+  alignment: Alignment.center,
+  child: Icon(
+    switch (kind) {
+      'profile' => Icons.person_rounded,
+      'post' => Icons.grid_on_rounded,
+      'reel' => Icons.play_circle_fill_rounded,
+      _ => Icons.link_rounded,
+    },
+    color: const Color(0xFFD8B4FE),
+    size: 25,
+  ),
+);
 
 Future<void> shareGCText({
   required String title,
@@ -193,21 +210,20 @@ Future<void> showGCShareSheet(
                   ),
                   child: Row(
                     children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0D0C16),
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        child: Icon(
-                          switch (shareCard?.kind) {
-                            'profile' => Icons.person_rounded,
-                            'post' => Icons.grid_on_rounded,
-                            'reel' => Icons.play_circle_fill_rounded,
-                            _ => Icons.link_rounded,
-                          },
-                          color: const Color(0xFFD8B4FE),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(13),
+                        child: SizedBox(
+                          width: 68,
+                          height: 68,
+                          child: shareCard?.previewImageUrl != null
+                              ? Image.network(
+                                  shareCard!.previewImageUrl!,
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 204,
+                                  filterQuality: FilterQuality.low,
+                                  errorBuilder: (_, _, _) => _sharePreviewFallback(shareCard?.kind),
+                                )
+                              : _sharePreviewFallback(shareCard?.kind),
                         ),
                       ),
                       const SizedBox(width: 12),
