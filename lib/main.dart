@@ -1765,11 +1765,12 @@ class _HomeFeedPageState extends State<HomeFeedPage> with WidgetsBindingObserver
             pinned: true,
             floating: false,
             automaticallyImplyLeading: false,
-            backgroundColor: const Color(0xFF160D22),
+            backgroundColor: GCApp.background,
             surfaceTintColor: Colors.transparent,
-            toolbarHeight: 66,
+            elevation: 0,
+            toolbarHeight: 64,
             titleSpacing: 20,
-            title: const _GCTransparentLogo(size: 54),
+            title: const _GCTransparentLogo(size: 48),
             actions: [
               IconButton(tooltip: 'Search users', onPressed: widget.onOpenUserSearch,
                 icon: const Icon(Icons.search_rounded, color: GCApp.lilac)),
@@ -1816,31 +1817,125 @@ class _HomeFeedPageState extends State<HomeFeedPage> with WidgetsBindingObserver
   }
 
   Widget _greetingBanner() => Container(
-    margin: const EdgeInsets.fromLTRB(18, 12, 18, 8),
-    constraints: const BoxConstraints(minHeight: 194),
-    width: double.infinity,
-    padding: const EdgeInsets.all(18),
+    margin: const EdgeInsets.fromLTRB(18, 12, 18, 10),
+    padding: const EdgeInsets.fromLTRB(18, 17, 18, 16),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: GCApp.lilac.withValues(alpha: .18)),
+      border: Border.all(color: GCApp.lilac.withValues(alpha: .16)),
       gradient: const LinearGradient(
-        begin: Alignment.topLeft, end: Alignment.bottomRight,
-        colors: [Color(0xFF3B2457), Color(0xFF171629), Color(0xFF10111F)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF35214E), Color(0xFF1D1930), Color(0xFF111322)],
       ),
-      boxShadow: [BoxShadow(color: GCApp.primary.withValues(alpha: .12), blurRadius: 25)],
+      boxShadow: [
+        BoxShadow(
+          color: GCApp.primary.withValues(alpha: .10),
+          blurRadius: 24,
+          spreadRadius: -8,
+        ),
+      ],
     ),
-    child: Stack(children: [
-      Positioned(right: 8, top: 0,
-        child: Icon(Icons.nightlight_round, size: 76, color: GCApp.lilac.withValues(alpha: .12))),
-      Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Good $_timeGreeting,', style: const TextStyle(color: Colors.white70, fontSize: 15)),
-        Text('${widget.firstName} ✦', maxLines: 1, overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 27, fontWeight: FontWeight.bold)),
-        Text(_hourlyThought, style: const TextStyle(color: Colors.white70, fontSize: 13)),
-        const SizedBox(height: 16),
-        const Text('Your space on GC starts here.', style: TextStyle(color: Colors.white70, fontSize: 13)),
-      ]),
-    ]),
+    child: Stack(
+      children: [
+        Positioned(
+          right: 0,
+          top: -6,
+          child: Icon(
+            Icons.auto_awesome_rounded,
+            size: 72,
+            color: GCApp.lilac.withValues(alpha: .10),
+          ),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 29,
+                  height: 29,
+                  decoration: BoxDecoration(
+                    color: GCApp.lilac.withValues(alpha: .13),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.wb_twilight_rounded, color: GCApp.lilac, size: 17),
+                ),
+                const SizedBox(width: 9),
+                Text(
+                  'GOOD $_timeGreeting',
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 10,
+                    letterSpacing: 1.3,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${widget.firstName} ✦',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 27,
+                height: 1.08,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -.6,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _hourlyThought,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.4),
+            ),
+            const SizedBox(height: 15),
+            Wrap(
+              spacing: 9,
+              runSpacing: 8,
+              children: [
+                _homeQuickAction(
+                  icon: Icons.person_search_rounded,
+                  label: 'Discover people',
+                  onTap: widget.onOpenUserSearch,
+                ),
+                _homeQuickAction(
+                  icon: Icons.people_alt_outlined,
+                  label: 'Friends',
+                  onTap: widget.onOpenFriends,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  Widget _homeQuickAction({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) => Material(
+    color: Colors.white.withValues(alpha: .07),
+    borderRadius: BorderRadius.circular(12),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: GCApp.lilac, size: 15),
+            const SizedBox(width: 7),
+            Text(label, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+          ],
+        ),
+      ),
+    ),
   );
 
 
@@ -2920,8 +3015,21 @@ class _UserSearchPageState extends State<UserSearchPage> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
-              child: TextField(
+              padding: const EdgeInsets.fromLTRB(18, 13, 18, 15),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Find your people',
+                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: -.4),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Search by GC ID, username or display name.',
+                    style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.4),
+                  ),
+                  const SizedBox(height: 13),
+                  TextField(
                 controller: controller,
                 autofocus: true,
                 textInputAction: TextInputAction.search,
@@ -2954,7 +3062,8 @@ class _UserSearchPageState extends State<UserSearchPage> {
                     borderRadius: BorderRadius.circular(16),
                     borderSide: const BorderSide(color: GCApp.lilac),
                   ),
-                ),
+                  ),
+                ],
               ),
             ),
             Expanded(
@@ -3028,10 +3137,15 @@ class _UserSearchPageState extends State<UserSearchPage> {
       itemBuilder: (context, index) {
         final profile = results[index];
         return Material(
-          color: GCApp.surface,
-          borderRadius: BorderRadius.circular(16),
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+          color: const Color(0xFF151522),
+          borderRadius: BorderRadius.circular(17),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(17),
+              border: Border.all(color: Colors.white.withValues(alpha: .055)),
+            ),
+            child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             leading: _ProfileAvatar(
               imageUrl: profile.avatarUrl,
               initials: profile.initials,
@@ -3054,6 +3168,7 @@ class _UserSearchPageState extends State<UserSearchPage> {
               ],
             ),
             onTap: () => openProfile(profile),
+            ),
           ),
         );
       },
