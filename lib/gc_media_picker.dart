@@ -387,7 +387,7 @@ class _GCMediaTileState extends State<_GCMediaTile> {
   void didUpdateWidget(covariant _GCMediaTile oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.asset.id != widget.asset.id) {
-      _thumbnail = widget.asset.thumbnailDataWithSize(const ThumbnailSize(240, 240));
+      _thumbnail = widget.asset.thumbnailDataWithSize(const ThumbnailSize(192, 192));
     }
   }
 
