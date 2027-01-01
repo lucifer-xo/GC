@@ -436,6 +436,7 @@ class _GCChatsPageState extends State<GCChatsPage> {
   late Future<List<GCConversation>> conversations;
   RealtimeChannel? inboxChannel;
   String? _activeConversationId;
+  final Map<String, Future<GCProfile?>> _inboxProfiles = {};
 
   @override
   void initState() {
@@ -539,6 +540,9 @@ class _GCChatsPageState extends State<GCChatsPage> {
     if (channel != null) unawaited(GCSocialBackend.stopWatchingInbox(channel));
     super.dispose();
   }
+
+  Future<GCProfile?> _profileForInbox(String userId) =>
+      _inboxProfiles.putIfAbsent(userId, () => GCBackend.fetchProfile(userId));
 
   Future<void> _openConversation(GCConversation conversation, GCProfile person) async {
     setState(() => _activeConversationId = conversation.id);
@@ -710,7 +714,7 @@ class _GCChatsPageState extends State<GCChatsPage> {
                       final conversation = items[index];
                       final otherId = conversation.otherUserId(widget.currentUserId);
                       return FutureBuilder<GCProfile?>(
-                        future: GCBackend.fetchProfile(otherId),
+                        future: _profileForInbox(otherId),
                         builder: (context, personSnapshot) {
                           final person = personSnapshot.data;
                           return Container(
