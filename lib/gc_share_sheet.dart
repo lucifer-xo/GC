@@ -224,7 +224,7 @@ Future<void> showGCShareSheet(
                                   fit: BoxFit.cover,
                                   cacheWidth: 204,
                                   filterQuality: FilterQuality.low,
-                                  errorBuilder: (_, _, _) => _sharePreviewFallback(shareCard?.kind),
+                                  errorBuilder: (_, _, _) => _sharePreviewFallback(shareCard.kind),
                                 )
                               : shareCard?.previewImageUrl != null
                                   ? Image.network(
@@ -232,9 +232,9 @@ Future<void> showGCShareSheet(
                                       fit: BoxFit.cover,
                                       cacheWidth: 204,
                                       filterQuality: FilterQuality.low,
-                                      errorBuilder: (_, _, _) => _sharePreviewFallback(shareCard?.kind),
+                                      errorBuilder: (_, _, _) => _sharePreviewFallback(shareCard.kind),
                                     )
-                                  : _sharePreviewFallback(shareCard?.kind),
+                                  : _sharePreviewFallback(shareCard.kind),
                         ),
                       ),
                       const SizedBox(width: 12),
