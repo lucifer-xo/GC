@@ -395,12 +395,13 @@ class GCContentBackend {
 
   /// Returns the combined number of published posts and reels on a profile.
   static Future<int> fetchProfileContentCount(String userId) async {
-    final rows = await _client
+    final response = await _client
         .from('gc_content_posts')
         .select('id')
         .eq('user_id', userId)
-        .inFilter('content_type', const ['post', 'reel']);
-    return rows.length;
+        .inFilter('content_type', const ['post', 'reel'])
+        .count(CountOption.exact);
+    return response.count;
   }
 
   static Future<GCContentItem?> fetchContentById(String id) async {
