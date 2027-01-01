@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -25,6 +27,7 @@ class _GCSharedItemMessageCardState extends State<GCSharedItemMessageCard> {
   GCContentItem? _content;
   GCProfile? _profile;
   String? _imageUrl;
+  File? _reelThumbnail;
   bool _loading = true;
 
   @override
@@ -40,6 +43,7 @@ class _GCSharedItemMessageCardState extends State<GCSharedItemMessageCard> {
       _content = null;
       _profile = null;
       _imageUrl = null;
+      _reelThumbnail = null;
       _loading = true;
       _load();
     }
@@ -53,13 +57,19 @@ class _GCSharedItemMessageCardState extends State<GCSharedItemMessageCard> {
       } else {
         final item = await GCContentBackend.fetchContentById(widget.card.id);
         String? imageUrl;
-        if (item?.mediaPath != null && item!.mediaPath!.isNotEmpty && !item.isReel) {
-          imageUrl = await GCContentBackend.createMediaUrl(item.mediaPath!, reel: false);
+        File? reelThumbnail;
+        if (item?.mediaPath != null && item!.mediaPath!.isNotEmpty) {
+          if (item.isReel) {
+            reelThumbnail = await GCContentBackend.cachedReelThumbnailFile(item.mediaPath!);
+          } else {
+            imageUrl = await GCContentBackend.createMediaUrl(item.mediaPath!, reel: false);
+          }
         }
         if (mounted) {
           setState(() {
             _content = item;
             _imageUrl = imageUrl;
+            _reelThumbnail = reelThumbnail;
           });
         }
       }
@@ -118,6 +128,8 @@ class _GCSharedItemMessageCardState extends State<GCSharedItemMessageCard> {
                         : null,
                   ),
                 )
+              else if (_reelThumbnail != null)
+                Image.file(_reelThumbnail!, height: 132, width: double.infinity, fit: BoxFit.cover)
               else if (_imageUrl != null)
                 Image.network(
                   _imageUrl!,
