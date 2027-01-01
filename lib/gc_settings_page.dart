@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:file_selector/file_selector.dart';
 
 import 'gc_backend.dart';
 import 'gc_profile.dart';
@@ -6,6 +7,7 @@ import 'gc_social_backend.dart';
 import 'gc_content_pages.dart';
 import 'gc_content_notifications_backend.dart';
 import 'gc_loading.dart';
+import 'gc_name_fonts.dart';
 
 class _GCSettingsRowsSkeleton extends StatelessWidget {
   final int rows;
@@ -70,14 +72,84 @@ class _GCSettingsPageState extends State<GCSettingsPage> {
   String? errorText;
   bool signingOut = false;
   bool deletingAccount = false;
+  bool savingNameFont = false;
+  late GCProfile _appearanceProfile;
 
   @override
   void initState() {
     super.initState();
     isPrivate = widget.profile.isPrivate;
+    _appearanceProfile = widget.profile;
     _loadBlocked();
     _loadMuted();
     _loadNotificationPreferences();
+  }
+
+  Future<void> _selectNameFont(String font) async {
+    if (savingNameFont) return;
+    setState(() { savingNameFont = true; errorText = null; });
+    try {
+      final updated = await GCBackend.setProfileNameFont(
+        userId: widget.profile.id,
+        font: font,
+      );
+      if (!mounted) return;
+      setState(() => _appearanceProfile = updated);
+      widget.onProfileChanged(updated);
+    } catch (error) {
+      if (mounted) {
+        setState(() => errorText = 'Could not update the name font: $error');
+      }
+    } finally {
+      if (mounted) setState(() => savingNameFont = false);
+    }
+  }
+
+  Future<void> _uploadNameFont() async {
+    if (savingNameFont) return;
+    try {
+      final selected = await openFile(
+        acceptedTypeGroups: const [
+          XTypeGroup(
+            label: 'Font files',
+            extensions: ['ttf', 'otf'],
+          ),
+        ],
+      );
+      if (selected == null || !mounted) return;
+
+      final name = selected.name;
+      final dot = name.lastIndexOf('.');
+      final extension = dot < 0 ? '' : name.substring(dot + 1).toLowerCase();
+      if (extension != 'ttf' && extension != 'otf') {
+        setState(() => errorText = 'Choose a .ttf or .otf font file.');
+        return;
+      }
+      final bytes = await selected.readAsBytes();
+      if (bytes.length > 2 * 1024 * 1024) {
+        setState(() => errorText = 'Font files must be smaller than 2 MB.');
+        return;
+      }
+
+      setState(() { savingNameFont = true; errorText = null; });
+      final updated = await GCBackend.uploadProfileNameFont(
+        userId: widget.profile.id,
+        bytes: bytes,
+        extension: extension,
+      );
+      if (!mounted) return;
+      setState(() => _appearanceProfile = updated);
+      widget.onProfileChanged(updated);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Your profile font has been updated.')),
+      );
+    } catch (error) {
+      if (mounted) {
+        setState(() => errorText = 'Could not upload this font: $error');
+      }
+    } finally {
+      if (mounted) setState(() => savingNameFont = false);
+    }
   }
 
   Future<void> _loadBlocked() async {
@@ -171,6 +243,8 @@ class _GCSettingsPageState extends State<GCSettingsPage> {
         avatarUrl: widget.profile.avatarUrl,
         bannerUrl: widget.profile.bannerUrl,
         bannerStyle: widget.profile.bannerStyle,
+        nameFont: widget.profile.nameFont,
+        nameFontUrl: widget.profile.nameFontUrl,
         createdAt: widget.profile.createdAt,
         updatedAt: widget.profile.updatedAt,
         isPrivate: value,
@@ -253,6 +327,91 @@ class _GCSettingsPageState extends State<GCSettingsPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
         children: [
+          const Text('PROFILE APPEARANCE', style: TextStyle(color: Color(0xFFD8B4FE), fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFF171625),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Colors.white.withValues(alpha: .06)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Display name font', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                const SizedBox(height: 4),
+                const Text(
+                  'Choose how your name appears across GC profiles.',
+                  style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.4),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0E0D18),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: GCProfileNameText(
+                    profile: _appearanceProfile,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final entry in GCNameFonts.labels.entries.where((entry) => entry.key != 'custom'))
+                      ChoiceChip(
+                        label: Text(entry.value),
+                        selected: _appearanceProfile.nameFont == entry.key,
+                        onSelected: savingNameFont ? null : (selected) {
+                          if (selected) _selectNameFont(entry.key);
+                        },
+                        selectedColor: const Color(0xFF6C3EC6),
+                        backgroundColor: const Color(0xFF242033),
+                        labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                        side: BorderSide(
+                          color: _appearanceProfile.nameFont == entry.key
+                              ? const Color(0xFFD8B4FE)
+                              : Colors.white12,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: savingNameFont ? null : _uploadNameFont,
+                    icon: savingNameFont
+                        ? const SizedBox(width: 16, height: 16, child: GCLoadingBlock(width: 16, height: 16, radius: 8))
+                        : const Icon(Icons.upload_file_rounded, size: 18),
+                    label: Text(_appearanceProfile.nameFont == 'custom'
+                        ? 'Replace custom font'
+                        : 'Add your own font'),
+                  ),
+                ),
+                if (_appearanceProfile.nameFont == 'custom') ...[
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Your custom font is shared with people who view your profile.',
+                    style: TextStyle(color: Colors.white38, fontSize: 10, height: 1.4),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 26),
           const Text('PRIVACY', style: TextStyle(color: Color(0xFFD8B4FE), fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           Material(
