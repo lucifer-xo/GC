@@ -4470,7 +4470,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
         ),
         body: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(22, 18, 22, 32),
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 112),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -4796,32 +4796,44 @@ class _EditProfilePageState extends State<_EditProfilePage> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 28),
-                SizedBox(
-                  width: double.infinity,
-                  height: 54,
-                  child: FilledButton(
-                    onPressed: busy ? null : save,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: GCApp.primary,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                    ),
-                    child: busy
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: GCLoadingMark(size: 20, color: Colors.white),
-                          )
-                        : const Text(
-                            'Save changes',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
+                const SizedBox(height: 18),
+              ],
+            ),
+          ),
+        ),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(22, 10, 22, 12),
+            decoration: BoxDecoration(
+              color: GCApp.background,
+              border: Border(
+                top: BorderSide(color: Colors.white.withValues(alpha: .08)),
+              ),
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              height: 54,
+              child: FilledButton(
+                onPressed: busy ? null : save,
+                style: FilledButton.styleFrom(
+                  backgroundColor: GCApp.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
                   ),
                 ),
-              ],
+                child: busy
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: GCLoadingMark(size: 20, color: Colors.white),
+                      )
+                    : const Text(
+                        'Save changes',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+              ),
             ),
           ),
         ),
