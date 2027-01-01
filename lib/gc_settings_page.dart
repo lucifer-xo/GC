@@ -7,6 +7,37 @@ import 'gc_content_pages.dart';
 import 'gc_content_notifications_backend.dart';
 import 'gc_loading.dart';
 
+class _GCSettingsRowsSkeleton extends StatelessWidget {
+  final int rows;
+  const _GCSettingsRowsSkeleton({this.rows = 2});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: List.generate(
+      rows,
+      (index) => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 9),
+        child: Row(
+          children: [
+            CircleAvatar(radius: 22, backgroundColor: Color(0xFF242033)),
+            SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  GCLoadingBlock(width: 138, height: 11, radius: 6),
+                  SizedBox(height: 8),
+                  GCLoadingBlock(width: 92, height: 9, radius: 5),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class GCSettingsPage extends StatefulWidget {
   final GCProfile profile;
   final ValueChanged<GCProfile> onProfileChanged;
@@ -267,8 +298,8 @@ class _GCSettingsPageState extends State<GCSettingsPage> {
             clipBehavior: Clip.antiAlias,
             child: loadingNotificationPreferences
                 ? const Padding(
-                    padding: EdgeInsets.all(18),
-                    child: Center(child: GCLoadingMark(size: 20)),
+                    padding: EdgeInsets.all(16),
+                    child: _GCSettingsRowsSkeleton(rows: 2),
                   )
                 : Column(children: [
                     SwitchListTile(
@@ -296,7 +327,10 @@ class _GCSettingsPageState extends State<GCSettingsPage> {
           const Text('MUTED ACCOUNTS', style: TextStyle(color: Color(0xFFD8B4FE), fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           if (loadingMuted)
-            const Center(child: Padding(padding: EdgeInsets.all(20), child: GCLoadingMark(size: 20)))
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: _GCSettingsRowsSkeleton(rows: 2),
+            )
           else if (mutedIds.isEmpty)
             Container(
               padding: const EdgeInsets.all(18),
@@ -331,7 +365,10 @@ class _GCSettingsPageState extends State<GCSettingsPage> {
           const Text('BLOCKED ACCOUNTS', style: TextStyle(color: Color(0xFFD8B4FE), fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           if (loadingBlocks)
-            const Center(child: Padding(padding: EdgeInsets.all(20), child: GCLoadingMark(size: 20)))
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: _GCSettingsRowsSkeleton(rows: 2),
+            )
           else if (blockedIds.isEmpty)
             Container(
               padding: const EdgeInsets.all(18),
