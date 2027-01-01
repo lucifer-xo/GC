@@ -3153,6 +3153,13 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
       title: 'Share ${value.fullName}',
       text: 'Find ${value.fullName} on GC: ${value.handle}\n$link',
       link: link,
+      shareCard: GCShareCardData(
+        kind: 'profile',
+        id: value.username,
+        title: value.fullName,
+        subtitle: value.handle,
+        link: link,
+      ),
     );
   }
 
@@ -3434,6 +3441,13 @@ class _ProfilePageState extends State<ProfilePage> {
       title: 'Share your GC profile',
       text: 'Find me on GC: ${widget.profile.handle}\n$link',
       link: link,
+      shareCard: GCShareCardData(
+        kind: 'profile',
+        id: widget.profile.username,
+        title: widget.profile.fullName,
+        subtitle: widget.profile.handle,
+        link: link,
+      ),
     );
   }
 
