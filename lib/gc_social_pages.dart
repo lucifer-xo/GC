@@ -685,7 +685,7 @@ class _GCChatsPageState extends State<GCChatsPage> {
                         ),
                         const SizedBox(height: 18),
                         const Text(
-                          'Your inbox starts here',
+                          'No conversations yet',
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
                         ),
