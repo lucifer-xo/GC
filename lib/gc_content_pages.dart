@@ -1030,6 +1030,15 @@ class _GCContentCardState extends State<GCContentCard> {
         ? GCShareLinks.reel(_item.id)
         : GCShareLinks.post(_item.id)).toString();
     final kind = _item.isReel ? 'reel' : 'post';
+    String? previewImageUrl;
+    if (!_item.isReel && _item.mediaPath != null) {
+      try {
+        previewImageUrl = await GCContentBackend.createMediaUrl(
+          _item.mediaPath!,
+          reel: false,
+        );
+      } catch (_) {}
+    }
     final text = [
       '${_item.fullName} (@${_item.username}) shared a $kind on GC.',
       if (_item.caption.isNotEmpty) _item.caption,
@@ -1046,6 +1055,7 @@ class _GCContentCardState extends State<GCContentCard> {
         title: _item.fullName,
         subtitle: _item.caption,
         link: link,
+        previewImageUrl: previewImageUrl,
       ),
     );
   }
