@@ -3010,7 +3010,7 @@ class _GCProfileBannerState extends State<_GCProfileBanner> {
     final cached = _cachedUrl == profile.bannerUrl ? _cachedBanner : null;
     return Container(
       width: double.infinity,
-      height: height,
+      height: widget.height,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
