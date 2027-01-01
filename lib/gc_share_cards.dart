@@ -218,7 +218,7 @@ class GCExternalLinkMessageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final host = uri.host.replaceFirst(RegExp(r'^www\\.'), '');
+    final host = uri.host.replaceFirst(RegExp(r'^www\.'), '');
     return Material(
       color: const Color(0xFF171722),
       borderRadius: BorderRadius.circular(13),
