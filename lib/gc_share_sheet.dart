@@ -101,57 +101,231 @@ Future<void> showGCShareSheet(
 }) async {
   final action = await showModalBottomSheet<String>(
     context: context,
-    backgroundColor: const Color(0xFF171625),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
-    builder: (sheetContext) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 38,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.white30,
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(children: [
-              const Icon(Icons.share_rounded, color: Color(0xFFD8B4FE)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(title, style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                )),
-              ),
-            ]),
-            const SizedBox(height: 10),
-            ListTile(
-              leading: const Icon(Icons.ios_share_rounded, color: Color(0xFFD8B4FE)),
-              title: const Text('Share outside GC'),
-              subtitle: const Text('Send using another app on your device.'),
-              onTap: () => Navigator.pop(sheetContext, 'external'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.forward_rounded, color: Color(0xFFD8B4FE)),
-              title: const Text('Forward in GC'),
-              subtitle: const Text('Send this to one of your conversations.'),
-              onTap: () => Navigator.pop(sheetContext, 'forward'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.link_rounded, color: Color(0xFFD8B4FE)),
-              title: const Text('Copy GC link'),
-              onTap: () => Navigator.pop(sheetContext, 'copy'),
-            ),
-          ],
+    useSafeArea: true,
+    isScrollControlled: false,
+    backgroundColor: Colors.transparent,
+    barrierColor: Colors.black.withValues(alpha: .68),
+    builder: (sheetContext) {
+      final typeLabel = switch (shareCard?.kind) {
+        'profile' => 'GC PROFILE',
+        'post' => 'GC POST',
+        'reel' => 'GC REEL',
+        _ => 'LINK',
+      };
+      final subtitle = shareCard?.subtitle.trim() ?? '';
+      return Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFF11111D),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+          border: Border(top: BorderSide(color: Color(0x33D8B4FE))),
         ),
-      ),
-    ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.white30,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF8B5CF6).withValues(alpha: .18),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: const Icon(
+                        Icons.ios_share_rounded,
+                        color: Color(0xFFD8B4FE),
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title, style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -.3,
+                          )),
+                          const SizedBox(height: 2),
+                          const Text(
+                            'Share this with anyone',
+                            style: TextStyle(color: Colors.white54, fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.pop(sheetContext),
+                      icon: const Icon(Icons.close_rounded, color: Colors.white54),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF28203F), Color(0xFF171625)],
+                    ),
+                    borderRadius: BorderRadius.circular(19),
+                    border: Border.all(color: Colors.white.withValues(alpha: .08)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0D0C16),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Icon(
+                          switch (shareCard?.kind) {
+                            'profile' => Icons.person_rounded,
+                            'post' => Icons.grid_on_rounded,
+                            'reel' => Icons.play_circle_fill_rounded,
+                            _ => Icons.link_rounded,
+                          },
+                          color: const Color(0xFFD8B4FE),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              typeLabel,
+                              style: const TextStyle(
+                                color: Color(0xFFD8B4FE),
+                                fontSize: 9,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1.2,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              shareCard?.title ?? title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14,
+                              ),
+                            ),
+                            if (subtitle.isNotEmpty) ...[
+                              const SizedBox(height: 3),
+                              Text(
+                                subtitle,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white60,
+                                  fontSize: 11,
+                                  height: 1.3,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 5),
+                            Text(
+                              link,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white38,
+                                fontSize: 9,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: FilledButton.icon(
+                    onPressed: () => Navigator.pop(sheetContext, 'external'),
+                    icon: const Icon(Icons.share_rounded, size: 19),
+                    label: const Text(
+                      'Share anywhere',
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF8B5CF6),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => Navigator.pop(sheetContext, 'forward'),
+                        icon: const Icon(Icons.send_rounded, size: 16),
+                        label: const Text('Send in GC'),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(46),
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Colors.white24),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => Navigator.pop(sheetContext, 'copy'),
+                        icon: const Icon(Icons.link_rounded, size: 16),
+                        label: const Text('Copy link'),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(46),
+                          foregroundColor: const Color(0xFFD8B4FE),
+                          side: const BorderSide(color: Color(0x66D8B4FE)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
   );
 
   if (!context.mounted || action == null) return;
