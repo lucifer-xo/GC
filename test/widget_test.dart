@@ -283,27 +283,18 @@ void main() {
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
 
-      // Settings is a long ListView. Its lower account actions are built only
-      // when scrolled into view, so scroll before asserting they are present.
+      // Settings is now a category hub. Account actions live on their own page.
       expect(find.text('Settings'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('Log out'),
-        400,
-        scrollable: find.byType(Scrollable).last,
-      );
+      expect(find.text('Privacy and safety'), findsOneWidget);
+      expect(find.text('Notifications'), findsOneWidget);
+      expect(find.text('Muted accounts'), findsOneWidget);
+      expect(find.text('Blocked accounts'), findsOneWidget);
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+
       expect(find.text('Log out'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('About GC'),
-        300,
-        scrollable: find.byType(Scrollable).last,
-      );
-      expect(find.text('About GC'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('Account info'),
-        300,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await tester.tap(find.text('Account info'));
+      expect(find.text('Delete account'), findsOneWidget);
+      await tester.tap(find.text('Account information'));
       await tester.pumpAndSettle();
 
       expect(find.text('Account details'), findsOneWidget);
