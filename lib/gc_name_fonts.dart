@@ -14,19 +14,93 @@ class GCNameFonts {
   GCNameFonts._();
 
   static const Map<String, String> presetFamilies = {
-    'jersey15': 'Jersey 15',
-    'playwriteAuTasGuides': 'Playwrite AU TAS Guides',
-    'metalMania': 'Metal Mania',
+    'inter': 'Inter',
+    'poppins': 'Poppins',
+    'montserrat': 'Montserrat',
+    'nunitoSans': 'Nunito Sans',
+    'lato': 'Lato',
+    'raleway': 'Raleway',
     'bebasNeue': 'Bebas Neue',
+    'oswald': 'Oswald',
+    'anton': 'Anton',
+    'archivoBlack': 'Archivo Black',
+    'bungee': 'Bungee',
+    'jersey15': 'Jersey 15',
+    'metalMania': 'Metal Mania',
+    'orbitron': 'Orbitron',
+    'audiowide': 'Audiowide',
+    'playfairDisplay': 'Playfair Display',
+    'lora': 'Lora',
+    'merriweather': 'Merriweather',
+    'cormorantGaramond': 'Cormorant Garamond',
+    'cinzel': 'Cinzel',
+    'libreBaskerville': 'Libre Baskerville',
+    'caveat': 'Caveat',
+    'pacifico': 'Pacifico',
+    'dancingScript': 'Dancing Script',
+    'sacramento': 'Sacramento',
+    'playwriteAuTasGuides': 'Playwrite Australia Tasmania Guides',
+    'patrickHand': 'Patrick Hand',
+    'fredoka': 'Fredoka',
+    'baloo2': 'Baloo 2',
+    'comicNeue': 'Comic Neue',
+    'lilitaOne': 'Lilita One',
+    'quicksand': 'Quicksand',
   };
 
   static const Map<String, String> labels = {
     'default': 'GC Default',
-    'jersey15': 'Jersey 15',
-    'playwriteAuTasGuides': 'Playwrite Australia Tasmania Guides',
-    'metalMania': 'Metal Mania',
-    'bebasNeue': 'Bebas Neue',
+    ...presetFamilies,
     'custom': 'Your custom font',
+  };
+
+  /// Grouped choices keep the selector easy to browse without loading every
+  /// font at once. Only the selected family is requested by Google Fonts.
+  static const Map<String, List<String>> categories = {
+    'Clean & modern': [
+      'inter',
+      'poppins',
+      'montserrat',
+      'nunitoSans',
+      'lato',
+      'raleway',
+    ],
+    'Bold & display': [
+      'bebasNeue',
+      'oswald',
+      'anton',
+      'archivoBlack',
+      'bungee',
+      'jersey15',
+      'metalMania',
+    ],
+    'Tech & futuristic': [
+      'orbitron',
+      'audiowide',
+    ],
+    'Serif & editorial': [
+      'playfairDisplay',
+      'lora',
+      'merriweather',
+      'cormorantGaramond',
+      'cinzel',
+      'libreBaskerville',
+    ],
+    'Handwritten & script': [
+      'caveat',
+      'pacifico',
+      'dancingScript',
+      'sacramento',
+      'playwriteAuTasGuides',
+      'patrickHand',
+    ],
+    'Playful & rounded': [
+      'fredoka',
+      'baloo2',
+      'comicNeue',
+      'lilitaOne',
+      'quicksand',
+    ],
   };
 
   static final Map<String, Future<void>> _loading = {};
