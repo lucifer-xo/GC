@@ -3016,7 +3016,12 @@ class _GCProfileBannerState extends State<_GCProfileBanner> {
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
         image: profile.bannerUrl == null ? null : DecorationImage(
-          image: cached != null ? FileImage(cached) : NetworkImage(profile.bannerUrl!) as ImageProvider,
+          image: ResizeImage(
+            cached != null
+                ? FileImage(cached)
+                : NetworkImage(profile.bannerUrl!),
+            width: 1080,
+          ),
           fit: BoxFit.cover,
           onError: (_, _) {},
         ),
