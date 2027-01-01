@@ -512,7 +512,9 @@ class _GCSettingsPageState extends State<GCSettingsPage> {
                           backgroundImage: person?.avatarUrl == null ? null : NetworkImage(person!.avatarUrl!),
                           child: person?.avatarUrl == null ? const Icon(Icons.person_outline) : null,
                         ),
-                        title: Text(person?.fullName ?? 'GC account'),
+                        title: person == null
+                            ? const Text('GC account')
+                            : GCProfileNameText(profile: person),
                         subtitle: Text(person?.handle ?? ''),
                         trailing: TextButton(onPressed: () => _unmute(id), child: const Text('Unmute')),
                       );
@@ -551,7 +553,9 @@ class _GCSettingsPageState extends State<GCSettingsPage> {
                             backgroundImage: person?.avatarUrl == null ? null : NetworkImage(person!.avatarUrl!),
                             child: person?.avatarUrl == null ? const Icon(Icons.person_outline) : null,
                           ),
-                          title: Text(person?.fullName ?? 'GC account'),
+                          title: person == null
+                              ? const Text('GC account')
+                              : GCProfileNameText(profile: person),
                           subtitle: Text(person?.handle ?? ''),
                           trailing: TextButton(onPressed: () => _unblock(id), child: const Text('Unblock')),
                         );
