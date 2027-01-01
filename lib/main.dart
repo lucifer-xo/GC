@@ -3444,6 +3444,7 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
         title: value.fullName,
         subtitle: value.handle,
         link: link,
+        previewImageUrl: value.bannerUrl ?? value.avatarUrl,
       ),
     );
   }
@@ -3712,6 +3713,7 @@ class _ProfilePageState extends State<ProfilePage> {
         title: widget.profile.fullName,
         subtitle: widget.profile.handle,
         link: link,
+        previewImageUrl: widget.profile.bannerUrl ?? widget.profile.avatarUrl,
       ),
     );
   }
