@@ -14,6 +14,7 @@ import 'gc_social_models.dart';
 import 'gc_image_editor.dart';
 import 'gc_media_picker.dart';
 import 'gc_loading.dart';
+import 'gc_name_fonts.dart';
 import 'gc_share_sheet.dart';
 import 'gc_share_router.dart';
 import 'gc_share_cards.dart';
@@ -340,7 +341,12 @@ class _GCFriendRequestsPageState extends State<GCFriendRequestsPage> {
                 backgroundImage: person?.avatarUrl == null ? null : NetworkImage(person!.avatarUrl!),
                 child: person?.avatarUrl == null ? const Icon(Icons.person_outline) : null,
               ),
-              title: Text(_safeSocialText(person?.fullName ?? (snapshot.hasError ? 'Profile unavailable' : 'Loading profile…'))),
+              title: person == null
+                  ? Text(_safeSocialText(snapshot.hasError ? 'Profile unavailable' : 'Loading profile…'))
+                  : GCProfileNameText(
+                      profile: person,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
               subtitle: Text(_safeSocialText(person?.handle)),
               trailing: received
                   ? Wrap(
@@ -652,7 +658,12 @@ class _GCChatsPageState extends State<GCChatsPage> {
                                     ? const Icon(Icons.person_outline, color: Color(0xFFD8B4FE))
                                     : null,
                               ),
-                              title: Text(person?.fullName ?? 'Loading…', style: const TextStyle(fontWeight: FontWeight.w700)),
+                              title: person == null
+                                  ? const Text('Loading…')
+                                  : GCProfileNameText(
+                                      profile: person,
+                                      style: const TextStyle(fontWeight: FontWeight.w700),
+                                    ),
                               subtitle: Text(
                                 conversation.lastMessagePreview ?? person?.handle ?? ' ',
                                 maxLines: 1,
@@ -2515,7 +2526,10 @@ class _GCFriendsListPageState extends State<GCFriendsListPage> {
                         ? Text(person.initials, style: const TextStyle(color: Color(0xFFD8B4FE)))
                         : null,
                   ),
-                  title: Text(person.fullName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  title: GCProfileNameText(
+                    profile: person,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                   subtitle: Text(person.handle, style: const TextStyle(color: Color(0xFFD8B4FE))),
                   trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white38),
                   onTap: () => widget.onOpenProfile(person),
