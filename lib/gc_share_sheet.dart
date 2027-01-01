@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +11,57 @@ import 'gc_push_notifications.dart';
 import 'gc_social_backend.dart';
 import 'gc_social_models.dart';
 import 'gc_loading.dart';
+
+class GCShareCardData {
+  final String kind;
+  final String id;
+  final String title;
+  final String subtitle;
+  final String link;
+
+  const GCShareCardData({
+    required this.kind,
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.link,
+  });
+
+  String encodeBody(String fallbackText) {
+    final payload = base64Url.encode(utf8.encode(jsonEncode({
+      'kind': kind,
+      'id': id,
+      'title': title,
+      'subtitle': subtitle,
+      'link': link,
+    }))).replaceAll('=', '');
+    return '[[GC_SHARE_CARD_V1:$payload]]\\n$fallbackText';
+  }
+
+  static ({GCShareCardData card, String text})? decodeBody(String? body) {
+    if (body == null) return null;
+    final match = RegExp(r'^\\[\\[GC_SHARE_CARD_V1:([A-Za-z0-9_-]+)\\]\\]\\n?').firstMatch(body);
+    if (match == null) return null;
+    try {
+      final raw = base64Url.decode(base64Url.normalize(match.group(1)!));
+      final map = jsonDecode(utf8.decode(raw)) as Map<String, dynamic>;
+      final kind = map['kind'] as String;
+      if (!{'profile', 'post', 'reel'}.contains(kind)) return null;
+      return (
+        card: GCShareCardData(
+          kind: kind,
+          id: map['id'] as String,
+          title: map['title'] as String? ?? 'Shared on GC',
+          subtitle: map['subtitle'] as String? ?? '',
+          link: map['link'] as String,
+        ),
+        text: body.substring(match.end).trim(),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+}
 
 class GCShareLinks {
   GCShareLinks._();
@@ -45,6 +97,7 @@ Future<void> showGCShareSheet(
   required String title,
   required String text,
   required String link,
+  GCShareCardData? shareCard,
 }) async {
   final action = await showModalBottomSheet<String>(
     context: context,
@@ -106,7 +159,7 @@ Future<void> showGCShareSheet(
     if (action == 'external') {
       await SharePlus.instance.share(ShareParams(text: text, title: title));
     } else if (action == 'forward') {
-      await showGCForwardPicker(context, shareText: text);
+      await showGCForwardPicker(context, shareText: text, shareCard: shareCard);
     } else if (action == 'copy') {
       await Clipboard.setData(ClipboardData(text: link));
       if (context.mounted) {
@@ -128,6 +181,7 @@ Future<void> showGCForwardPicker(
   BuildContext context, {
   String? shareText,
   GCMessage? message,
+  GCShareCardData? shareCard,
 }) async {
   if (shareText == null && message == null) return;
   await showModalBottomSheet<void>(
@@ -140,6 +194,7 @@ Future<void> showGCForwardPicker(
     builder: (_) => _GCForwardPicker(
       shareText: shareText,
       message: message,
+      shareCard: shareCard,
     ),
   );
 }
@@ -147,7 +202,8 @@ Future<void> showGCForwardPicker(
 class _GCForwardPicker extends StatefulWidget {
   final String? shareText;
   final GCMessage? message;
-  const _GCForwardPicker({this.shareText, this.message});
+  final GCShareCardData? shareCard;
+  const _GCForwardPicker({this.shareText, this.message, this.shareCard});
 
   @override
   State<_GCForwardPicker> createState() => _GCForwardPickerState();
@@ -174,7 +230,7 @@ class _GCForwardPickerState extends State<_GCForwardPicker> {
             )
           : await GCSocialBackend.sendTextMessage(
               conversationId: conversation.id,
-              text: widget.shareText!,
+              text: widget.shareCard?.encodeBody(widget.shareText!) ?? widget.shareText!,
             );
       unawaited(GCPushNotifications.notifyNewMessage(sent.id));
       if (!mounted) return;
