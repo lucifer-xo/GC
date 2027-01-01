@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'gc_push_notifications.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -13,6 +14,7 @@ import 'gc_social_pages.dart';
 import 'gc_social_backend.dart';
 import 'gc_settings_page.dart';
 import 'gc_content_pages.dart';
+import 'gc_content_backend.dart';
 import 'gc_notifications_page.dart';
 import 'gc_content_notifications_backend.dart';
 import 'gc_image_editor.dart';
@@ -3235,10 +3237,17 @@ class _GCProfileHero extends StatelessWidget {
               const Spacer(),
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: GCFriendsCount(
-                  userId: profile.id,
-                  expanded: true,
-                  onTap: onFriendsTap,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GCFriendsCount(
+                      userId: profile.id,
+                      expanded: true,
+                      onTap: onFriendsTap,
+                    ),
+                    const SizedBox(width: 14),
+                    _GCProfileContentCount(userId: profile.id),
+                  ],
                 ),
               ),
             ],
@@ -3248,6 +3257,55 @@ class _GCProfileHero extends StatelessWidget {
     ),
     );
   }
+}
+
+class _GCProfileContentCount extends StatefulWidget {
+  final String userId;
+  const _GCProfileContentCount({required this.userId});
+
+  @override
+  State<_GCProfileContentCount> createState() => _GCProfileContentCountState();
+}
+
+class _GCProfileContentCountState extends State<_GCProfileContentCount> {
+  late Future<int> _count;
+
+  @override
+  void initState() {
+    super.initState();
+    _count = GCContentBackend.fetchProfileContentCount(widget.userId);
+  }
+
+  @override
+  void didUpdateWidget(covariant _GCProfileContentCount oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.userId != widget.userId) {
+      _count = GCContentBackend.fetchProfileContentCount(widget.userId);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<int>(
+    future: _count,
+    builder: (context, snapshot) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          snapshot.hasData ? snapshot.data.toString() : '—',
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 3),
+        const Text(
+          'Posts & reels',
+          style: TextStyle(color: Colors.white54, fontSize: 11),
+        ),
+      ],
+    ),
+  );
 }
 
 class _GCPublicProfileSkeleton extends StatelessWidget {
@@ -3984,6 +4042,10 @@ class _EditProfilePageState extends State<_EditProfilePage> {
   String? selectedBannerExtension;
   bool removeBannerRequested = false;
   bool usePresetBannerRequested = false;
+  String selectedNameFont = 'default';
+  Uint8List? selectedNameFontBytes;
+  String? selectedNameFontExtension;
+  String? selectedNameFontFileName;
   bool busy = false;
   String? errorText;
 
@@ -3994,6 +4056,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
     usernameController = TextEditingController(text: widget.profile.username);
     bioController = TextEditingController(text: widget.profile.bio);
     selectedBannerStyle = widget.profile.bannerStyle;
+    selectedNameFont = widget.profile.nameFont;
   }
 
   @override
@@ -4071,6 +4134,63 @@ class _EditProfilePageState extends State<_EditProfilePage> {
     }
   }
 
+  GCProfile get _fontPreviewProfile => GCProfile(
+    id: widget.profile.id,
+    username: widget.profile.username,
+    fullName: nameController.text.trim().isEmpty
+        ? widget.profile.fullName
+        : nameController.text.trim(),
+    bio: widget.profile.bio,
+    avatarUrl: widget.profile.avatarUrl,
+    bannerUrl: widget.profile.bannerUrl,
+    bannerStyle: widget.profile.bannerStyle,
+    nameFont: selectedNameFont,
+    nameFontUrl: selectedNameFont == widget.profile.nameFont
+        ? widget.profile.nameFontUrl
+        : null,
+    isPrivate: widget.profile.isPrivate,
+    createdAt: widget.profile.createdAt,
+    updatedAt: widget.profile.updatedAt,
+  );
+
+  Future<void> pickNameFont() async {
+    if (busy) return;
+    try {
+      final selected = await openFile(
+        acceptedTypeGroups: const [
+          XTypeGroup(label: 'Font files', extensions: ['ttf', 'otf']),
+        ],
+      );
+      if (selected == null || !mounted) return;
+      final name = selected.name;
+      final dot = name.lastIndexOf('.');
+      final extension = dot < 0 ? '' : name.substring(dot + 1).toLowerCase();
+      if (extension != 'ttf' && extension != 'otf') {
+        setState(() => errorText = 'Choose a .ttf or .otf font file.');
+        return;
+      }
+      final bytes = await selected.readAsBytes();
+      if (!mounted) return;
+      if (bytes.length > 2 * 1024 * 1024) {
+        setState(() => errorText = 'Font files must be smaller than 2 MB.');
+        return;
+      }
+      if (bytes.length < 12) {
+        setState(() => errorText = 'That font file is not valid.');
+        return;
+      }
+      setState(() {
+        selectedNameFont = 'custom';
+        selectedNameFontBytes = bytes;
+        selectedNameFontExtension = extension;
+        selectedNameFontFileName = name;
+        errorText = null;
+      });
+    } catch (_) {
+      if (mounted) setState(() => errorText = 'GC could not open that font file.');
+    }
+  }
+
   Future<void> save() async {
     if (busy) return;
 
@@ -4092,7 +4212,9 @@ class _EditProfilePageState extends State<_EditProfilePage> {
     final avatarChanged = selectedAvatarBytes != null || removeAvatarRequested;
     final bannerChanged = selectedBannerBytes != null || removeBannerRequested || usePresetBannerRequested ||
         selectedBannerStyle != widget.profile.bannerStyle;
-    if (!textChanged && !avatarChanged && !bannerChanged) {
+    final fontChanged = selectedNameFontBytes != null ||
+        selectedNameFont != current.nameFont;
+    if (!textChanged && !avatarChanged && !bannerChanged && !fontChanged) {
       Navigator.pop(context);
       return;
     }
@@ -4131,6 +4253,18 @@ class _EditProfilePageState extends State<_EditProfilePage> {
         updated = await GCBackend.removeProfileBanner(current.id);
       } else if (usePresetBannerRequested || selectedBannerStyle != current.bannerStyle) {
         updated = await GCBackend.setProfileBannerStyle(userId: current.id, style: selectedBannerStyle);
+      }
+      if (selectedNameFontBytes != null) {
+        updated = await GCBackend.uploadProfileNameFont(
+          userId: current.id,
+          bytes: selectedNameFontBytes!,
+          extension: selectedNameFontExtension ?? 'ttf',
+        );
+      } else if (selectedNameFont != current.nameFont) {
+        updated = await GCBackend.setProfileNameFont(
+          userId: current.id,
+          font: selectedNameFont,
+        );
       }
       if (!mounted) return;
       Navigator.pop(context, updated);
@@ -4366,6 +4500,88 @@ class _EditProfilePageState extends State<_EditProfilePage> {
                     hint: 'A little about you…',
                   ).copyWith(alignLabelWithHint: true),
                 ),
+                const SizedBox(height: 26),
+                const Text(
+                  'Display name font',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 5),
+                const Text(
+                  'Pick a style for your name across GC. It will also show on your profile to other people.',
+                  style: TextStyle(color: Colors.white54, fontSize: 12, height: 1.45),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+                  decoration: BoxDecoration(
+                    color: GCApp.surface,
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: Colors.white.withValues(alpha: .06)),
+                  ),
+                  child: GCProfileNameText(
+                    profile: _fontPreviewProfile,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final entry in GCNameFonts.labels.entries.where((entry) => entry.key != 'custom'))
+                      ChoiceChip(
+                        label: Text(entry.value),
+                        selected: selectedNameFont == entry.key,
+                        onSelected: busy ? null : (value) {
+                          if (!value) return;
+                          setState(() {
+                            selectedNameFont = entry.key;
+                            selectedNameFontBytes = null;
+                            selectedNameFontExtension = null;
+                            selectedNameFontFileName = null;
+                          });
+                        },
+                        selectedColor: const Color(0xFF6C3EC6),
+                        backgroundColor: const Color(0xFF242033),
+                        labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                        side: BorderSide(
+                          color: selectedNameFont == entry.key
+                              ? GCApp.lilac
+                              : Colors.white12,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: busy ? null : pickNameFont,
+                    icon: const Icon(Icons.upload_file_rounded, size: 18),
+                    label: Text(
+                      selectedNameFont == 'custom'
+                          ? 'Replace custom font'
+                          : 'Use your own font',
+                    ),
+                  ),
+                ),
+                if (selectedNameFont == 'custom') ...[
+                  const SizedBox(height: 5),
+                  Text(
+                    selectedNameFontFileName ??
+                        (widget.profile.nameFontUrl == null
+                            ? 'Choose a .ttf or .otf file.'
+                            : 'Your current custom font will be kept.'),
+                    style: const TextStyle(color: Colors.white38, fontSize: 11),
+                  ),
+                ],
                 if (errorText != null) ...[
                   const SizedBox(height: 12),
                   Semantics(
