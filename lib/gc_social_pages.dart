@@ -594,7 +594,7 @@ class _GCChatsPageState extends State<GCChatsPage> {
                       child: IconButton(
                         tooltip: 'Start a conversation',
                         onPressed: widget.onOpenSearch,
-                        icon: const Icon(Icons.edit_square_rounded, color: Color(0xFFD8B4FE)),
+                        icon: const Icon(Icons.edit_rounded, color: Color(0xFFD8B4FE)),
                       ),
                     ),
                   ],
