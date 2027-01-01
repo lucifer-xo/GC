@@ -3062,11 +3062,12 @@ class _UserSearchPageState extends State<UserSearchPage> {
                     borderRadius: BorderRadius.circular(16),
                     borderSide: const BorderSide(color: GCApp.lilac),
                   ),
-                  ),
-                ],
+                ),
               ),
-            ),
-            Expanded(
+            ],
+          ),
+        ),
+        Expanded(
               child: _buildResults(),
             ),
           ],
