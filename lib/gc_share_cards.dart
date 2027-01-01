@@ -9,6 +9,7 @@ import 'gc_content_backend.dart';
 import 'gc_profile.dart';
 import 'gc_share_router.dart';
 import 'gc_share_sheet.dart';
+import 'gc_name_fonts.dart';
 import 'gc_loading.dart';
 
 class GCSharedItemMessageCard extends StatefulWidget {
@@ -155,12 +156,19 @@ class _GCSharedItemMessageCardState extends State<GCSharedItemMessageCard> {
                       ),
                       const SizedBox(width: 6),
                       Expanded(
-                        child: Text(
-                          heading,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
-                        ),
+                        child: isProfile && profile != null
+                            ? GCProfileNameText(
+                                profile: profile,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                              )
+                            : Text(
+                                heading,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                              ),
                       ),
                       const Icon(Icons.open_in_new_rounded, size: 14, color: Colors.white54),
                     ]),
