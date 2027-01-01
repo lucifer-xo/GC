@@ -35,12 +35,12 @@ class GCShareCardData {
       'subtitle': subtitle,
       'link': link,
     }))).replaceAll('=', '');
-    return '[[GC_SHARE_CARD_V1:$payload]]\\n$fallbackText';
+    return '[[GC_SHARE_CARD_V1:$payload]]\n$fallbackText';
   }
 
   static ({GCShareCardData card, String text})? decodeBody(String? body) {
     if (body == null) return null;
-    final match = RegExp(r'^\\[\\[GC_SHARE_CARD_V1:([A-Za-z0-9_-]+)\\]\\]\\n?').firstMatch(body);
+    final match = RegExp(r'^\[\[GC_SHARE_CARD_V1:([A-Za-z0-9_-]+)\]\]\n?').firstMatch(body);
     if (match == null) return null;
     try {
       final raw = base64Url.decode(base64Url.normalize(match.group(1)!));
