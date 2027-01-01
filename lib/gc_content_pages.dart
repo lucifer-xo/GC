@@ -14,6 +14,7 @@ import 'gc_media_picker.dart';
 import 'gc_social_backend.dart';
 import 'gc_safety_pages.dart';
 import 'gc_loading.dart';
+import 'gc_name_fonts.dart';
 import 'gc_share_sheet.dart';
 
 const _contentBg = Color(0xFF090912);
@@ -992,6 +993,7 @@ class _GCContentCardState extends State<GCContentCard> {
       id: old.id, userId: old.userId, contentType: old.contentType, caption: old.caption,
       mediaPath: old.mediaPath, mediaMimeType: old.mediaMimeType, createdAt: old.createdAt,
       username: old.username, fullName: old.fullName, avatarUrl: old.avatarUrl,
+      nameFont: old.nameFont, nameFontUrl: old.nameFontUrl,
       likeCount: likes ?? old.likeCount, commentCount: comments ?? old.commentCount,
       likedByMe: liked ?? old.likedByMe, bookmarkedByMe: bookmarked ?? old.bookmarkedByMe,
     );
@@ -1165,7 +1167,16 @@ class _GCContentCardState extends State<GCContentCard> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         ListTile(
           leading: CircleAvatar(backgroundColor: const Color(0xFF29223B), backgroundImage: _item.avatarUrl == null ? null : NetworkImage(_item.avatarUrl!), child: _item.avatarUrl == null ? const Icon(Icons.person_outline, color: _contentAccent) : null),
-          title: Text(_item.fullName, style: const TextStyle(fontWeight: FontWeight.w800)),
+          title: GCProfileNameText(
+            profile: GCProfile(
+              id: _item.userId,
+              username: _item.username,
+              fullName: _item.fullName,
+              nameFont: _item.nameFont,
+              nameFontUrl: _item.nameFontUrl,
+            ),
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
           subtitle: Text('@${_item.username}', style: const TextStyle(color: _contentAccent, fontSize: 12)),
           trailing: _item.userId == widget.currentUserId
               ? IconButton(
@@ -1338,7 +1349,16 @@ class _GCCommentsPageState extends State<GCCommentsPage> {
                     final comment = _comments[index];
                     return ListTile(
                       leading: CircleAvatar(backgroundImage: comment.avatarUrl == null ? null : NetworkImage(comment.avatarUrl!), child: comment.avatarUrl == null ? const Icon(Icons.person_outline) : null),
-                      title: Text(comment.fullName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      title: GCProfileNameText(
+                        profile: GCProfile(
+                          id: comment.userId,
+                          username: comment.username,
+                          fullName: comment.fullName,
+                          nameFont: comment.nameFont,
+                          nameFontUrl: comment.nameFontUrl,
+                        ),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
                       subtitle: Text(comment.body),
                     );
                   })),
