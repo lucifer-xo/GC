@@ -3058,27 +3058,35 @@ class _GCProfileHero extends StatelessWidget {
   final Widget? topBar;
   final VoidCallback? onFriendsTap;
   final double horizontalBleed;
+  final bool extendToScreenTop;
 
   const _GCProfileHero({
     required this.profile,
     this.topBar,
     this.onFriendsTap,
     this.horizontalBleed = 16,
+    this.extendToScreenTop = false,
   });
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 356,
-    child: Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          left: -horizontalBleed,
-          right: -horizontalBleed,
-          top: -8,
-          bottom: 0,
-          child: _GCProfileBanner(profile: profile, height: 364),
-        ),
+  Widget build(BuildContext context) {
+    final topBleed = extendToScreenTop
+        ? MediaQuery.viewPaddingOf(context).top + 8
+        : 8.0;
+    return SizedBox(
+      height: 356,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: -horizontalBleed,
+            right: -horizontalBleed,
+            top: -topBleed,
+            child: _GCProfileBanner(
+              profile: profile,
+              height: 356 + topBleed,
+            ),
+          ),
         if (topBar != null)
           Positioned(
             left: 0,
@@ -3127,7 +3135,8 @@ class _GCProfileHero extends StatelessWidget {
         ),
       ],
     ),
-  );
+    );
+  }
 }
 
 class _GCPublicProfileSkeleton extends StatelessWidget {
@@ -3535,12 +3544,19 @@ class _ProfilePageState extends State<ProfilePage> {
     final profile = widget.profile;
 
     return SafeArea(
+      top: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+        padding: EdgeInsets.fromLTRB(
+          18,
+          MediaQuery.viewPaddingOf(context).top + 8,
+          18,
+          28,
+        ),
         children: [
           _GCProfileHero(
             profile: profile,
             horizontalBleed: 18,
+            extendToScreenTop: true,
             topBar: Row(
               children: [
                 Expanded(
