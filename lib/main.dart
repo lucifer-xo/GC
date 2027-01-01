@@ -3011,16 +3011,21 @@ class _GCProfileBannerState extends State<_GCProfileBanner> {
         boxShadow: [BoxShadow(color: GCApp.primary.withValues(alpha: .12), blurRadius: 28, spreadRadius: -8)],
       ),
       child: Stack(children: [
-        Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-            colors: [
-              Colors.black.withValues(alpha: .02),
-              Colors.black.withValues(alpha: .12),
-              GCApp.background.withValues(alpha: .94),
-            ],
-            stops: const [0, .48, 1],
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.black.withValues(alpha: .02),
+                  Colors.black.withValues(alpha: .12),
+                  GCApp.background.withValues(alpha: .94),
+                ],
+                stops: const [0, .48, 1],
+              ),
+            ),
           ),
-        ),
         ),
         Positioned(right: -38, top: -68, child: Container(
           width: 190, height: 190,
