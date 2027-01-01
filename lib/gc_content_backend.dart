@@ -25,6 +25,8 @@ class GCContentItem {
   final String username;
   final String fullName;
   final String? avatarUrl;
+  final String nameFont;
+  final String? nameFontUrl;
   final int likeCount;
   final int commentCount;
   final bool likedByMe;
@@ -41,6 +43,8 @@ class GCContentItem {
     required this.username,
     required this.fullName,
     required this.avatarUrl,
+    this.nameFont = 'default',
+    this.nameFontUrl,
     required this.likeCount,
     required this.commentCount,
     required this.likedByMe,
@@ -60,6 +64,8 @@ class GCContentItem {
     'username': username,
     'full_name': fullName,
     'avatar_url': avatarUrl,
+    'name_font': nameFont,
+    'name_font_url': nameFontUrl,
     'like_count': likeCount,
     'comment_count': commentCount,
     'liked_by_me': likedByMe,
@@ -77,6 +83,8 @@ class GCContentItem {
     username: row['username'] as String? ?? 'user',
     fullName: row['full_name'] as String? ?? 'GC user',
     avatarUrl: row['avatar_url'] as String?,
+    nameFont: row['name_font'] as String? ?? 'default',
+    nameFontUrl: row['name_font_url'] as String?,
     likeCount: row['like_count'] as int? ?? 0,
     commentCount: row['comment_count'] as int? ?? 0,
     likedByMe: row['liked_by_me'] as bool? ?? false,
@@ -102,6 +110,8 @@ class GCContentItem {
       username: profile['username'] as String,
       fullName: profile['full_name'] as String,
       avatarUrl: profile['avatar_url'] as String?,
+      nameFont: profile['name_font'] as String? ?? 'default',
+      nameFontUrl: profile['name_font_url'] as String?,
       likeCount: likeCount,
       commentCount: commentCount,
       likedByMe: likedByMe,
@@ -119,6 +129,8 @@ class GCContentComment {
   final String username;
   final String fullName;
   final String? avatarUrl;
+  final String nameFont;
+  final String? nameFontUrl;
 
   const GCContentComment({
     required this.id,
@@ -129,6 +141,8 @@ class GCContentComment {
     required this.username,
     required this.fullName,
     required this.avatarUrl,
+    this.nameFont = 'default',
+    this.nameFontUrl,
   });
 
   factory GCContentComment.fromMap(Map<String, dynamic> row) {
@@ -142,6 +156,8 @@ class GCContentComment {
       username: profile['username'] as String,
       fullName: profile['full_name'] as String,
       avatarUrl: profile['avatar_url'] as String?,
+      nameFont: profile['name_font'] as String? ?? 'default',
+      nameFontUrl: profile['name_font_url'] as String?,
     );
   }
 }
@@ -380,7 +396,7 @@ class GCContentBackend {
   static Future<GCContentItem?> fetchContentById(String id) async {
     final row = await _client
         .from('gc_content_posts')
-        .select('*, profiles!gc_content_posts_user_id_fkey(id,username,full_name,avatar_url)')
+        .select('*, profiles!gc_content_posts_user_id_fkey(id,username,full_name,avatar_url,name_font,name_font_url)')
         .eq('id', id)
         .maybeSingle();
     return row == null
@@ -411,7 +427,7 @@ class GCContentBackend {
     );
     try {
       var query = _client.from('gc_content_posts').select(
-        '*, profiles!gc_content_posts_user_id_fkey(id,username,full_name,avatar_url)',
+        '*, profiles!gc_content_posts_user_id_fkey(id,username,full_name,avatar_url,name_font,name_font_url)',
       );
       if (contentType != null && contentType != 'all') query = query.eq('content_type', contentType);
       if (profileId != null) query = query.eq('user_id', profileId);
@@ -555,7 +571,7 @@ class GCContentBackend {
         'caption': text,
         'media_path': path,
         'media_mime_type': mimeType,
-      }).select('*, profiles!gc_content_posts_user_id_fkey(id,username,full_name,avatar_url)').single();
+      }).select('*, profiles!gc_content_posts_user_id_fkey(id,username,full_name,avatar_url,name_font,name_font_url)').single();
       return GCContentItem.fromMap(Map<String, dynamic>.from(row));
     } catch (error) {
       // A mobile connection can drop after Supabase commits the insert but
@@ -563,7 +579,7 @@ class GCContentBackend {
       // failure or deleting the uploaded media.
       try {
         var verify = _client.from('gc_content_posts').select(
-          '*, profiles!gc_content_posts_user_id_fkey(id,username,full_name,avatar_url)',
+          '*, profiles!gc_content_posts_user_id_fkey(id,username,full_name,avatar_url,name_font,name_font_url)',
         ).eq('user_id', _userId).eq('content_type', contentType).eq('caption', text);
         if (path == null) {
           verify = verify.isFilter('media_path', null);
@@ -682,7 +698,7 @@ class GCContentBackend {
 
   static Future<List<GCContentComment>> fetchComments(String postId) async {
     final rows = await _client.from('gc_content_comments').select(
-      'id,post_id,user_id,body,created_at,profiles!gc_content_comments_user_id_fkey(username,full_name,avatar_url)',
+      'id,post_id,user_id,body,created_at,profiles!gc_content_comments_user_id_fkey(username,full_name,avatar_url,name_font,name_font_url)',
     ).eq('post_id', postId).order('created_at', ascending: true).limit(100);
     return rows.map(GCContentComment.fromMap).toList(growable: false);
   }
