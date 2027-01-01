@@ -25,6 +25,9 @@ import 'gc_share_router.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final imageCache = PaintingBinding.instance.imageCache;
+  imageCache.maximumSize = 90;
+  imageCache.maximumSizeBytes = 64 << 20;
   GCAppLinkService.start();
 
   // Restore Supabase's local session before building the first screen. Firebase
@@ -183,7 +186,14 @@ class _ProfileAvatar extends StatelessWidget {
                 url,
                 width: size,
                 height: size,
+                cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
+                    .round()
+                    .clamp(96, 512),
+                cacheHeight: (size * MediaQuery.devicePixelRatioOf(context))
+                    .round()
+                    .clamp(96, 512),
                 fit: BoxFit.cover,
+                filterQuality: FilterQuality.low,
                 errorBuilder: (context, error, stackTrace) => _fallback(),
               ),
             ),
@@ -2953,7 +2963,8 @@ class _GCProfileBanner extends StatefulWidget {
   };
 
   final GCProfile profile;
-  const _GCProfileBanner({required this.profile});
+  final double height;
+  const _GCProfileBanner({required this.profile, this.height = 356});
 
   @override
   State<_GCProfileBanner> createState() => _GCProfileBannerState();
@@ -2997,18 +3008,18 @@ class _GCProfileBannerState extends State<_GCProfileBanner> {
     final cached = _cachedUrl == profile.bannerUrl ? _cachedBanner : null;
     return Container(
       width: double.infinity,
-      height: 224,
+      height: height,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
         image: profile.bannerUrl == null ? null : DecorationImage(
           image: cached != null ? FileImage(cached) : NetworkImage(profile.bannerUrl!) as ImageProvider,
           fit: BoxFit.cover,
           onError: (_, _) {},
         ),
-        border: Border.all(color: GCApp.lilac.withValues(alpha: .24)),
-        boxShadow: [BoxShadow(color: GCApp.primary.withValues(alpha: .12), blurRadius: 28, spreadRadius: -8)],
+        border: Border(bottom: BorderSide(color: GCApp.lilac.withValues(alpha: .18))),
+        boxShadow: [BoxShadow(color: GCApp.primary.withValues(alpha: .10), blurRadius: 24, spreadRadius: -10)],
       ),
       child: Stack(children: [
         Positioned.fill(
@@ -3019,10 +3030,11 @@ class _GCProfileBannerState extends State<_GCProfileBanner> {
                 end: Alignment.bottomCenter,
                 colors: [
                   Colors.black.withValues(alpha: .02),
-                  Colors.black.withValues(alpha: .12),
-                  GCApp.background.withValues(alpha: .94),
+                  Colors.black.withValues(alpha: .08),
+                  GCApp.background.withValues(alpha: .72),
+                  GCApp.background,
                 ],
-                stops: const [0, .48, 1],
+                stops: const [0, .36, .72, 1],
               ),
             ),
           ),
@@ -3039,6 +3051,83 @@ class _GCProfileBannerState extends State<_GCProfileBanner> {
       ]),
     );
   }
+}
+
+class _GCProfileHero extends StatelessWidget {
+  final GCProfile profile;
+  final Widget? topBar;
+  final VoidCallback? onFriendsTap;
+  final double horizontalBleed;
+
+  const _GCProfileHero({
+    required this.profile,
+    this.topBar,
+    this.onFriendsTap,
+    this.horizontalBleed = 16,
+  });
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 356,
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: -horizontalBleed,
+          right: -horizontalBleed,
+          top: -8,
+          bottom: 0,
+          child: _GCProfileBanner(profile: profile, height: 364),
+        ),
+        if (topBar != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: topBar!,
+          ),
+        Positioned(
+          left: 12,
+          right: 10,
+          bottom: 0,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: GCApp.background,
+                  border: Border.all(color: GCApp.lilac, width: 2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: GCApp.primary.withValues(alpha: .20),
+                      blurRadius: 16,
+                      spreadRadius: -5,
+                    ),
+                  ],
+                ),
+                child: _ProfileAvatar(
+                  imageUrl: profile.avatarUrl,
+                  initials: profile.initials,
+                  size: 108,
+                ),
+              ),
+              const Spacer(),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: GCFriendsCount(
+                  userId: profile.id,
+                  expanded: true,
+                  onTap: onFriendsTap,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _GCPublicProfileSkeleton extends StatelessWidget {
@@ -3291,47 +3380,24 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _GCProfileBanner(profile: value),
-          Transform.translate(
-            offset: const Offset(0, -48),
-            child: Padding(
-              padding: const EdgeInsets.only(left: 14, right: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: GCApp.background,
-                      border: Border.all(color: GCApp.lilac, width: 2),
-                    ),
-                    child: _ProfileAvatar(imageUrl: value.avatarUrl, initials: value.initials, size: 104),
-                  ),
-                  const Spacer(),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: GCFriendsCount(
-                      userId: value.id,
-                      expanded: true,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => GCFriendsListPage(
-                            userId: value.id,
-                            profileName: value.fullName,
-                            onOpenProfile: (friend) => Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => PublicProfilePage(username: friend.username)),
-                            ),
-                          ),
-                        ),
-                      ),
+          _GCProfileHero(
+            profile: value,
+            horizontalBleed: 16,
+            onFriendsTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => GCFriendsListPage(
+                  userId: value.id,
+                  profileName: value.fullName,
+                  onOpenProfile: (friend) => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => PublicProfilePage(username: friend.username),
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Text(value.fullName, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.5)),
           const SizedBox(height: 4),
           Text(value.handle, style: const TextStyle(color: GCApp.lilac, fontSize: 14, fontWeight: FontWeight.w600)),
@@ -3472,94 +3538,69 @@ class _ProfilePageState extends State<ProfilePage> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
         children: [
-          // Profile navigation bar.
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  profile.handle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
+          _GCProfileHero(
+            profile: profile,
+            horizontalBleed: 18,
+            topBar: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    profile.handle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.3,
+                      shadows: [Shadow(color: Colors.black54, blurRadius: 10)],
+                    ),
                   ),
                 ),
-              ),
-              IconButton(
-                tooltip: 'Share profile',
-                onPressed: _shareProfile,
-                icon: const Icon(Icons.share_outlined, color: GCApp.lilac),
-              ),
-              IconButton(
-                tooltip: 'Create post or reel',
-                onPressed: () async {
-                  final navigator = Navigator.of(context);
-                  final type = await navigator.push<String>(
-                    MaterialPageRoute(builder: (_) => const GCContentTypePage()),
-                  );
-                  if (type == null || !mounted) return;
-                  final published = await navigator.push<bool>(
-                    MaterialPageRoute(
-                      builder: (_) => type == 'drafts'
-                          ? const GCDraftsPage()
-                          : GCComposeContentPage(contentType: type),
-                    ),
-                  );
-                  if (published == true && mounted) setState(() => profileContentVersion++);
-                },
-                icon: const Icon(Icons.add_circle_outline_rounded, color: GCApp.lilac),
-              ),
-              IconButton(
-                tooltip: 'Settings',
-                onPressed: showSettings,
-                icon: const Icon(Icons.settings_outlined, color: GCApp.lilac),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-
-          // Cinematic profile header using only existing GC profile data.
-          _GCProfileBanner(profile: profile),
-          Transform.translate(
-            offset: const Offset(0, -48),
-            child: Padding(
-              padding: const EdgeInsets.only(left: 14, right: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: GCApp.background,
-                      border: Border.all(color: GCApp.lilac, width: 2),
-                      boxShadow: [BoxShadow(color: GCApp.primary.withValues(alpha: .22), blurRadius: 18)],
-                    ),
-                    child: _ProfileAvatar(imageUrl: profile.avatarUrl, initials: profile.initials, size: 104),
-                  ),
-                  const Spacer(),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: GCFriendsCount(
-                      userId: profile.id,
-                      expanded: true,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => GCFriendsListPage(
-                            userId: profile.id,
-                            profileName: profile.fullName,
-                            onOpenProfile: (friend) => Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => PublicProfilePage(username: friend.username)),
-                            ),
-                          ),
-                        ),
+                IconButton(
+                  tooltip: 'Share profile',
+                  onPressed: _shareProfile,
+                  icon: const Icon(Icons.share_outlined, color: GCApp.lilac),
+                ),
+                IconButton(
+                  tooltip: 'Create post or reel',
+                  onPressed: () async {
+                    final navigator = Navigator.of(context);
+                    final type = await navigator.push<String>(
+                      MaterialPageRoute(builder: (_) => const GCContentTypePage()),
+                    );
+                    if (type == null || !mounted) return;
+                    final published = await navigator.push<bool>(
+                      MaterialPageRoute(
+                        builder: (_) => type == 'drafts'
+                            ? const GCDraftsPage()
+                            : GCComposeContentPage(contentType: type),
                       ),
+                    );
+                    if (published == true && mounted) {
+                      setState(() => profileContentVersion++);
+                    }
+                  },
+                  icon: const Icon(Icons.add_circle_outline_rounded, color: GCApp.lilac),
+                ),
+                IconButton(
+                  tooltip: 'Settings',
+                  onPressed: showSettings,
+                  icon: const Icon(Icons.settings_outlined, color: GCApp.lilac),
+                ),
+              ],
+            ),
+            onFriendsTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => GCFriendsListPage(
+                  userId: profile.id,
+                  profileName: profile.fullName,
+                  onOpenProfile: (friend) => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => PublicProfilePage(username: friend.username),
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),
