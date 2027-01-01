@@ -1034,6 +1034,13 @@ class _GCContentCardState extends State<GCContentCard> with AutomaticKeepAliveCl
       title: 'Share $kind',
       text: text,
       link: link,
+      shareCard: GCShareCardData(
+        kind: kind,
+        id: _item.id,
+        title: _item.fullName,
+        subtitle: _item.caption,
+        link: link,
+      ),
     );
   }
 
@@ -1806,6 +1813,13 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
       title: 'Share reel',
       text: text,
       link: link,
+      shareCard: GCShareCardData(
+        kind: 'reel',
+        id: widget.item.id,
+        title: widget.item.fullName,
+        subtitle: widget.item.caption,
+        link: link,
+      ),
     );
   }
 
