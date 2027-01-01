@@ -1836,6 +1836,14 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
 
   Future<void> _share() async {
     final link = GCShareLinks.reel(widget.item.id).toString();
+    String? previewImageFilePath;
+    if (widget.item.mediaPath != null) {
+      try {
+        previewImageFilePath = (await GCContentBackend.cachedReelThumbnailFile(
+          widget.item.mediaPath!,
+        ))?.path;
+      } catch (_) {}
+    }
     final text = [
       '@${widget.item.username} shared a reel on GC.',
       if (widget.item.caption.isNotEmpty) widget.item.caption,
@@ -1852,6 +1860,7 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
         title: widget.item.fullName,
         subtitle: widget.item.caption,
         link: link,
+        previewImageFilePath: previewImageFilePath,
       ),
     );
   }
