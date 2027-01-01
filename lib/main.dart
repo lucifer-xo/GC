@@ -3035,9 +3035,12 @@ class _UserSearchPageState extends State<UserSearchPage> {
               initials: profile.initials,
               size: 44,
             ),
-            title: Text(profile.fullName,
-                maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700)),
+            title: GCProfileNameText(
+              profile: profile,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
             subtitle: Text(profile.handle,
                 style: const TextStyle(color: GCApp.lilac, fontSize: 12)),
             trailing: const Row(
