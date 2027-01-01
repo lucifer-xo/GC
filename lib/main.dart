@@ -2997,10 +2997,10 @@ class _GCProfileBannerState extends State<_GCProfileBanner> {
     final cached = _cachedUrl == profile.bannerUrl ? _cachedBanner : null;
     return Container(
       width: double.infinity,
-      height: 184,
+      height: 224,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(22),
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
         image: profile.bannerUrl == null ? null : DecorationImage(
           image: cached != null ? FileImage(cached) : NetworkImage(profile.bannerUrl!) as ImageProvider,
@@ -3013,7 +3013,13 @@ class _GCProfileBannerState extends State<_GCProfileBanner> {
       child: Stack(children: [
         Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
           gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-            colors: [Colors.black.withValues(alpha: .02), Colors.black.withValues(alpha: .30)]),
+            colors: [
+              Colors.black.withValues(alpha: .02),
+              Colors.black.withValues(alpha: .12),
+              GCApp.background.withValues(alpha: .94),
+            ],
+            stops: const [0, .48, 1],
+          )),
         ))),
         Positioned(right: -38, top: -68, child: Container(
           width: 190, height: 190,
