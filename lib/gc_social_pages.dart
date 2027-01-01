@@ -575,7 +575,31 @@ class _GCChatsPageState extends State<GCChatsPage> {
                 future: conversations,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: GCLoadingMark(size: 22, color: Color(0xFFD8B4FE)));
+                    return ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      itemCount: 7,
+                      itemBuilder: (_, _) => const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 9),
+                        child: Row(
+                          children: [
+                            CircleAvatar(radius: 25, backgroundColor: Color(0xFF242033)),
+                            SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  GCLoadingBlock(width: 142, height: 12, radius: 6),
+                                  SizedBox(height: 9),
+                                  GCLoadingBlock(width: 208, height: 9, radius: 5),
+                                ],
+                              ),
+                            ),
+                            SizedBox(width: 12),
+                            GCLoadingBlock(width: 28, height: 8, radius: 4),
+                          ],
+                        ),
+                      ),
+                    );
                   }
                   if (snapshot.hasError) {
                     return ListView(children: const [
@@ -1751,7 +1775,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
                   return const Center(child: Text('Could not load messages.', style: TextStyle(color: Colors.white54)));
                 }
                 if (!snapshot.hasData) {
-                  return const Center(child: GCLoadingMark(size: 22, color: Color(0xFFD8B4FE)));
+                  return const _GCMessageListSkeleton();
                 }
                 final rows = snapshot.data!
                     .where((row) => !locallyUnsentMessageIds.contains(row['id'] as String))
@@ -2177,6 +2201,34 @@ class _GCConversationPageState extends State<GCConversationPage> {
 }
 
 
+class _GCMessageListSkeleton extends StatelessWidget {
+  const _GCMessageListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    return ListView.builder(
+      reverse: true,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+      itemCount: 7,
+      itemBuilder: (_, index) {
+        final outgoing = index.isEven;
+        return Align(
+          alignment: outgoing ? Alignment.centerRight : Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: GCLoadingBlock(
+              width: width * (outgoing ? .58 : .48),
+              height: index == 2 ? 68 : 44,
+              radius: 18,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _GCMediaMessage extends StatefulWidget {
   final GCMessage message;
   const _GCMediaMessage({required this.message});
@@ -2400,10 +2452,24 @@ class _GCFriendsListPageState extends State<GCFriendsListPage> {
             return ListView.builder(
               padding: const EdgeInsets.all(16),
               itemCount: 7,
-              itemBuilder: (_, _) => Container(
-                height: 62,
-                margin: const EdgeInsets.only(bottom: 8),
-                decoration: BoxDecoration(color: const Color(0xFF171625), borderRadius: BorderRadius.circular(13)),
+              itemBuilder: (_, _) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  children: [
+                    const CircleAvatar(radius: 23, backgroundColor: Color(0xFF242033)),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          GCLoadingBlock(width: 136, height: 12, radius: 6),
+                          SizedBox(height: 8),
+                          GCLoadingBlock(width: 92, height: 9, radius: 5),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             );
           }
