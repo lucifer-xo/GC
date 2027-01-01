@@ -1198,7 +1198,6 @@ class _GCConversationPageState extends State<GCConversationPage> {
                               label: 'Share',
                               onTap: () => closeThen(() {
                                 final body = message.body?.trim();
-                                final shared = GCShareCardData.decodeBody(body);
                                 final fallback = switch (message.type) {
                                   GCMessageType.image => 'A photo was shared in GC.',
                                   GCMessageType.video => 'A video was shared in GC.',
@@ -1207,9 +1206,7 @@ class _GCConversationPageState extends State<GCConversationPage> {
                                 };
                                 unawaited(shareGCText(
                                   title: 'Share GC message',
-                                  text: shared != null
-                                      ? '${shared.card.title}\n${shared.card.link}'
-                                      : (body == null || body.isEmpty ? fallback : body),
+                                  text: body == null || body.isEmpty ? fallback : body,
                                 ));
                               }),
                             ),
