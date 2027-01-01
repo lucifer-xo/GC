@@ -1044,6 +1044,7 @@ class _GCContentCardState extends State<GCContentCard> {
       if (_item.caption.isNotEmpty) _item.caption,
       link,
     ].join('\n\n');
+    if (!mounted) return;
     await showGCShareSheet(
       context,
       title: 'Share $kind',
@@ -1849,6 +1850,7 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
       if (widget.item.caption.isNotEmpty) widget.item.caption,
       link,
     ].join('\n\n');
+    if (!mounted) return;
     await showGCShareSheet(
       context,
       title: 'Share reel',
