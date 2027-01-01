@@ -114,6 +114,11 @@ class _GCMediaPickerPageState extends State<GCMediaPickerPage> {
         type: _requestType,
         hasAll: true,
         onlyAll: false,
+        filterOption: FilterOptionGroup(
+          orders: const [
+            OrderOption(type: OrderOptionType.createDate, asc: false),
+          ],
+        ),
       );
       if (!mounted) return;
       if (albums.isEmpty) {
@@ -210,7 +215,7 @@ class _GCMediaPickerPageState extends State<GCMediaPickerPage> {
           : _error != null
               ? _messagePanel(_error!, action: TextButton(onPressed: _loadAlbums, child: const Text('Try again')))
               : _loading && _assets.isEmpty
-                  ? const Center(child: GCLoadingMark(size: 22))
+                  ? const _GCMediaGridSkeleton()
                   : _albums.isEmpty
                       ? _messagePanel('No photos or videos were found on this device.')
                       : Column(children: [
@@ -320,6 +325,45 @@ class _GCMediaPickerPageState extends State<GCMediaPickerPage> {
   );
 }
 
+class _GCMediaGridSkeleton extends StatelessWidget {
+  const _GCMediaGridSkeleton();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      const Padding(
+        padding: EdgeInsets.fromLTRB(14, 8, 14, 10),
+        child: Row(
+          children: [
+            Expanded(child: GCLoadingBlock(height: 36, radius: 12)),
+            SizedBox(width: 12),
+            GCLoadingBlock(width: 88, height: 10, radius: 5),
+          ],
+        ),
+      ),
+      Expanded(
+        child: GridView.builder(
+          padding: const EdgeInsets.fromLTRB(3, 0, 3, 12),
+          itemCount: 18,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            crossAxisSpacing: 3,
+            mainAxisSpacing: 3,
+          ),
+          itemBuilder: (_, _) => const GCLoadingBlock(radius: 3),
+        ),
+      ),
+      const SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: GCLoadingBlock(height: 50, radius: 16),
+        ),
+      ),
+    ],
+  );
+}
+
 class _GCMediaTile extends StatefulWidget {
   final AssetEntity asset;
   final int selectedIndex;
@@ -336,7 +380,7 @@ class _GCMediaTileState extends State<_GCMediaTile> {
   @override
   void initState() {
     super.initState();
-    _thumbnail = widget.asset.thumbnailDataWithSize(const ThumbnailSize(240, 240));
+    _thumbnail = widget.asset.thumbnailDataWithSize(const ThumbnailSize(192, 192));
   }
 
   @override
@@ -362,7 +406,14 @@ class _GCMediaTileState extends State<_GCMediaTile> {
         FutureBuilder<Uint8List?>(
           future: _thumbnail,
           builder: (context, snapshot) => snapshot.hasData
-              ? Image.memory(snapshot.data!, fit: BoxFit.cover, gaplessPlayback: true)
+              ? Image.memory(
+                  snapshot.data!,
+                  fit: BoxFit.cover,
+                  cacheWidth: 192,
+                  cacheHeight: 192,
+                  filterQuality: FilterQuality.low,
+                  gaplessPlayback: true,
+                )
               : const ColoredBox(color: Color(0xFF211B35)),
         ),
         if (widget.asset.type == AssetType.video)
