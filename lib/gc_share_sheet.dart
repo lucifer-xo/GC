@@ -230,7 +230,7 @@ class _GCForwardPickerState extends State<_GCForwardPicker> {
             )
           : await GCSocialBackend.sendTextMessage(
               conversationId: conversation.id,
-              text: widget.shareCard?.encodeBody(widget.shareText!) ?? widget.shareText!,
+              text: widget.shareCard?.encodeBody('') ?? widget.shareText!,
             );
       unawaited(GCPushNotifications.notifyNewMessage(sent.id));
       if (!mounted) return;
