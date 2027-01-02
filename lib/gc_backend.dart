@@ -259,7 +259,10 @@ class GCBackend {
 
   static Future<List<Map<String, String>>> listVerifiedTotpFactors() async {
     final result = await _guard(() => _client.auth.mfa.listFactors());
+    // Only verified factors can complete an AAL2 sign-in challenge.
+    // Supabase also returns unverified factors while enrollment is in progress.
     return result.totp
+        .where((factor) => factor.status == FactorStatus.verified)
         .map((factor) => <String, String>{
               'id': factor.id,
               'name': factor.friendlyName ?? 'Authenticator app',
