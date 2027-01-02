@@ -1334,8 +1334,8 @@ class _AuthFlowPageState extends State<AuthFlowPage> {
             const SizedBox(height: 26),
             _gcField(
               controller: emailController,
-              label: 'Email',
-              hint: creating ? 'you@example.com' : 'email address or GC username',
+              label: creating ? 'Email' : 'Email or username',
+              hint: creating ? 'you@example.com' : 'email address or @username',
               enabled: !busy,
               keyboardType: creating ? TextInputType.emailAddress : TextInputType.text,
               autofillHints: creating
