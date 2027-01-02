@@ -1,0 +1,2 @@
+[functions.gc-sign-in-username]
+verify_jwt = false
