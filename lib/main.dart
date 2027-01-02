@@ -82,11 +82,17 @@ class GCApp extends StatelessWidget {
   static const Color surface = Color(0xFF171625);
   static const Color primary = Color(0xFF8B5CF6);
   static const Color lilac = Color(0xFFD8B4FE);
+  static final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey =
+      GlobalKey<ScaffoldMessengerState>();
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'GC',
+      scaffoldMessengerKey: scaffoldMessengerKey,
+      builder: (context, child) => _GCForegroundPushListener(
+        child: child ?? const SizedBox.shrink(),
+      ),
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
@@ -178,6 +184,68 @@ class GCApp extends StatelessWidget {
       home: const GCLaunchSplash(),
     );
   }
+}
+
+
+class _GCForegroundPushListener extends StatefulWidget {
+  final Widget child;
+
+  const _GCForegroundPushListener({required this.child});
+
+  @override
+  State<_GCForegroundPushListener> createState() =>
+      _GCForegroundPushListenerState();
+}
+
+class _GCForegroundPushListenerState
+    extends State<_GCForegroundPushListener> {
+  StreamSubscription<Map<String, String>>? _subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscription = GCPushNotifications.foregroundMessages.listen((message) {
+      final title = message['title']?.trim() ?? 'GC';
+      final body = message['body']?.trim() ?? 'You have a new notification.';
+      final messenger = GCApp.scaffoldMessengerKey.currentState;
+      if (messenger == null) return;
+
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 4),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title.isEmpty ? 'GC' : title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  body,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        );
+    });
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 
