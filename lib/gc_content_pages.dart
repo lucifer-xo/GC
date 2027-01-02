@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 import 'gc_content_backend.dart';
+import 'gc_app_preferences.dart';
 import 'gc_content_drafts.dart';
 import 'gc_profile.dart';
 import 'gc_settings_page.dart';
@@ -1779,6 +1780,7 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
   bool _completed = false;
   bool _muted = true;
   bool _initializing = false;
+  bool _lastAutoplayPreference = true;
 
   @override
   void initState() {
@@ -1786,6 +1788,8 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
     _liked = widget.item.likedByMe;
     _bookmarked = widget.item.bookmarkedByMe;
     _likes = widget.item.likeCount;
+    _lastAutoplayPreference = GCAppPreferencesStore.value.value.autoplayReels;
+    GCAppPreferencesStore.value.addListener(_onPreferencesChanged);
     if (widget.isActive) unawaited(_init());
   }
 
@@ -1798,7 +1802,7 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
         if (player != null) unawaited(player.pause());
       } else if (player == null) {
         unawaited(_init());
-      } else if (!_completed) {
+      } else if (!_completed && GCAppPreferencesStore.value.value.autoplayReels) {
         unawaited(player.play());
       }
     }
@@ -1899,10 +1903,25 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
     }
   }
 
+  void _onPreferencesChanged() {
+    final autoplay = GCAppPreferencesStore.value.value.autoplayReels;
+    final changed = autoplay != _lastAutoplayPreference;
+    _lastAutoplayPreference = autoplay;
+    if (!changed || !mounted || !widget.isActive) return;
+    final player = _controller;
+    if (player == null || !player.value.isInitialized) return;
+    if (!autoplay && player.value.isPlaying) {
+      unawaited(player.pause());
+    } else if (autoplay && !_completed && !player.value.isPlaying) {
+      unawaited(player.play());
+    }
+  }
+
   Future<void> _init() async {
     if (_initializing || _controller != null) return;
     _initializing = true;
     try {
+      final preferences = await GCAppPreferencesStore.load();
       final cached = await GCContentBackend.existingCachedMediaFile(widget.item.mediaPath!, reel: true);
       final controller = cached != null
           ? VideoPlayerController.file(cached)
@@ -1914,14 +1933,13 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
       await controller.setLooping(false);
       await controller.setVolume(0);
       controller.addListener(_watchPlayback);
-      if (cached == null) {
-        // Cache this reel in the background while it streams, so it can be
-        // replayed offline after the first successful online viewing.
+      if (cached == null && preferences.saveReelsForOffline) {
+        // Keep a local copy only when the device's offline-replay setting is on.
         unawaited(GCContentBackend.cachedMediaFile(widget.item.mediaPath!, reel: true));
       }
       if (mounted) {
         setState(() {});
-        if (widget.isActive) await controller.play();
+        if (widget.isActive && preferences.autoplayReels) await controller.play();
       }
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
@@ -1968,6 +1986,7 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
 
   @override
   void dispose() {
+    GCAppPreferencesStore.value.removeListener(_onPreferencesChanged);
     _controller?.removeListener(_watchPlayback);
     _controller?.pause();
     _controller?.dispose();
