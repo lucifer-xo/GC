@@ -635,22 +635,9 @@ class GCContentBackend {
   }
 
   static Future<void> _sendLatestContentPush(String postId, String eventType) async {
-    try {
-      final row = await _client.from('gc_content_notifications')
-          .select('id')
-          .eq('post_id', postId)
-          .eq('actor_id', _userId)
-          .eq('event_type', eventType)
-          .order('created_at', ascending: false)
-          .limit(1)
-          .maybeSingle();
-      final id = row?['id'] as String?;
-      if (id != null) {
-        await GCPushNotifications.notifyContentNotification(id);
-      }
-    } catch (_) {
-      // The in-app notification is written by the database trigger already.
-    }
+    // Notification rows are recipient-only under RLS. Resolve the trigger-created
+    // row in the Edge Function rather than querying it from the sender's client.
+    await GCPushNotifications.notifyContentEvent(postId, eventType);
   }
 
   static Future<void> toggleLike(String postId, {required bool liked}) async {
