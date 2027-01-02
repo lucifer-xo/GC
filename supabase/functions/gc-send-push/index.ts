@@ -39,7 +39,7 @@ async function firebaseAccessToken(serviceAccount: Record<string, string>) {
   const unsigned = `${header}.${claim}`;
   const pem = serviceAccount.private_key
     .replace(/\\n/g, "\n")
-    .replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
+    .replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
   const binary = Uint8Array.from(atob(pem), (char) => char.charCodeAt(0));
   const key = await crypto.subtle.importKey(
     "pkcs8",
@@ -286,7 +286,7 @@ Deno.serve(async (request) => {
 
   try {
     const authorization = request.headers.get("Authorization") ?? "";
-    const jwt = authorization.replace(/^Bearer\\s+/i, "");
+    const jwt = authorization.replace(/^Bearer\s+/i, "");
     if (!jwt) return jsonResponse({ error: "Unauthorized" }, 401);
 
     const url = Deno.env.get("SUPABASE_URL");
