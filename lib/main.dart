@@ -1078,9 +1078,13 @@ class _AuthFlowPageState extends State<AuthFlowPage> {
     final usingEmail = rawIdentifier.contains('@');
     final password = passwordController.text;
 
+    final usernameProblem = GCValidators.username(username);
     final identityProblem = creating || usingEmail
         ? GCValidators.email(email)
-        : GCValidators.username(username);
+        : (usernameProblem != null &&
+                usernameProblem.startsWith('Use only letters')
+            ? GCValidators.email(email)
+            : usernameProblem);
     final problem = identityProblem ??
         (creating
             ? GCValidators.newPassword(password)
@@ -1330,8 +1334,8 @@ class _AuthFlowPageState extends State<AuthFlowPage> {
             const SizedBox(height: 26),
             _gcField(
               controller: emailController,
-              label: creating ? 'Email' : 'Email or username',
-              hint: creating ? 'you@example.com' : 'you@example.com or @username',
+              label: 'Email',
+              hint: creating ? 'you@example.com' : 'email address or GC username',
               enabled: !busy,
               keyboardType: creating ? TextInputType.emailAddress : TextInputType.text,
               autofillHints: creating
