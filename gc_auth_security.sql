@@ -63,7 +63,7 @@ begin
 
   -- Serialize attempts for one source IP so concurrent requests cannot skip
   -- the limit. Edge Function service-role access is the only permitted caller.
-  perform pg_advisory_xact_lock(hashtext(p_ip_hash));
+  perform pg_advisory_xact_lock(hashtext(p_ip_hash)::bigint);
 
   delete from public.gc_username_login_attempts
     where attempted_at < now() - interval '24 hours';
