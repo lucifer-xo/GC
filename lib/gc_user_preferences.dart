@@ -122,12 +122,26 @@ class GCUserPreferencesBackend {
   /// Starts a small heartbeat while GC is visible. When hidden, the timer is
   /// paused so last-seen doesn't keep advancing in the background.
   static void startPresence() => _presence.start();
+
+  /// Stops presence updates and releases the lifecycle/auth observers.
+  static void stopPresence() => _presence.stop();
 }
 
 class _GCPresenceService with WidgetsBindingObserver {
   Timer? _timer;
   StreamSubscription<AuthState>? _authSubscription;
   bool _started = false;
+
+  void stop() {
+    if (!_started) return;
+    _timer?.cancel();
+    _timer = null;
+    WidgetsBinding.instance.removeObserver(this);
+    final subscription = _authSubscription;
+    _authSubscription = null;
+    if (subscription != null) unawaited(subscription.cancel());
+    _started = false;
+  }
 
   void start() {
     if (_started) return;
