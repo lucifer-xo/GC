@@ -132,8 +132,20 @@ class GCPushNotifications {
   static Future<void> notifyContentNotification(String notificationId) =>
       _invokePush({'content_notification_id': notificationId}, 'content');
 
+  static Future<void> notifyContentEvent(String postId, String eventType) =>
+      _invokePush({
+        'post_id': postId,
+        'event_type': eventType,
+      }, 'content');
+
   static Future<void> notifyGeneralNotification(String notificationId) =>
       _invokePush({'notification_id': notificationId}, 'social');
+
+  static Future<void> notifyGeneralEvent(String referenceId, String eventType) =>
+      _invokePush({
+        'reference_id': referenceId,
+        'event_type': eventType,
+      }, 'social');
 
   static Future<void> notifyNewMessage(String messageId) =>
       _invokePush({'message_id': messageId}, 'message');
