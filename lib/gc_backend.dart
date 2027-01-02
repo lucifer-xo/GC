@@ -252,10 +252,10 @@ class GCBackend {
   }
 
   static String? get currentAuthenticatorLevel =>
-      _client.auth.mfa.getAuthenticatorAssuranceLevel().currentLevel;
+      _client.auth.mfa.getAuthenticatorAssuranceLevel().currentLevel?.name;
 
   static String? get nextAuthenticatorLevel =>
-      _client.auth.mfa.getAuthenticatorAssuranceLevel().nextLevel;
+      _client.auth.mfa.getAuthenticatorAssuranceLevel().nextLevel?.name;
 
   static Future<List<Map<String, String>>> listVerifiedTotpFactors() async {
     final result = await _guard(() => _client.auth.mfa.listFactors());
