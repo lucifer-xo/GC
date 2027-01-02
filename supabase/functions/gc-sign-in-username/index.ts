@@ -38,10 +38,13 @@ Deno.serve(async (request) => {
     return json({ error: "Invalid username or password" }, 401);
   }
 
-  const username = typeof body.username === "string"
-    ? body.username.trim().replace(/^@+/, "").toLowerCase()
+  const rawUsername = typeof body.username === "string" ? body.username.trim() : "";
+  const username = rawUsername.length <= 32
+    ? rawUsername.replace(/^@+/, "").toLowerCase()
     : "";
-  const password = typeof body.password === "string" ? body.password : "";
+  const password = typeof body.password === "string" && body.password.length <= 72
+    ? body.password
+    : "";
 
   const ip = request.headers.get("cf-connecting-ip") ??
     request.headers.get("x-real-ip") ??
@@ -90,7 +93,7 @@ Deno.serve(async (request) => {
   // Always make one password-grant request, including for unknown usernames.
   // The client receives the same response for an unknown username and a wrong
   // password, so this function does not act as an account-enumeration endpoint.
-  const loginEmail = email ?? `no-account-${await sha256(username || "invalid") }@invalid.gc`;
+  const loginEmail = email ?? `no-account-${await sha256(username || "invalid")}@example.invalid`;
   let authResponse: Response;
   try {
     authResponse = await fetch(`${url}/auth/v1/token?grant_type=password`, {
