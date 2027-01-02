@@ -447,8 +447,8 @@ class _AuthGateState extends State<AuthGate> {
     final checkId = ++_loadId;
     try {
       final needsSecondFactor =
-          GCBackend.currentAuthenticatorLevel != 'aal2' &&
-          GCBackend.nextAuthenticatorLevel == 'aal2';
+          GCBackend.currentAuthenticatorLevel != AuthenticatorAssuranceLevels.aal2 &&
+          GCBackend.nextAuthenticatorLevel == AuthenticatorAssuranceLevels.aal2;
 
       if (needsSecondFactor) {
         final factors = await GCBackend.listVerifiedTotpFactors();
