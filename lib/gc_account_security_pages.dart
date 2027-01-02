@@ -486,9 +486,9 @@ class _GCAuthenticatorSettingsPageState extends State<GCAuthenticatorSettingsPag
       title: const Text('Two-factor authentication'),
     ),
     body: loading
-        ? const ListView(
-            padding: EdgeInsets.all(18),
-            children: [_SecuritySkeleton(rows: 3)],
+        ? ListView(
+            padding: const EdgeInsets.all(18),
+            children: const [_SecuritySkeleton(rows: 3)],
           )
         : ListView(
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 30),
@@ -541,7 +541,6 @@ class _GCAuthenticatorSettingsPageState extends State<GCAuthenticatorSettingsPag
                       data: enrollment!['uri']!,
                       size: 208,
                       backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
                       errorCorrectionLevel: QrErrorCorrectLevel.M,
                     ),
                   ),
