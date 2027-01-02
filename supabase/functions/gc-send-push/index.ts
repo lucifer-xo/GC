@@ -10,6 +10,9 @@ type PushPayload = {
   message_id?: unknown;
   content_notification_id?: unknown;
   notification_id?: unknown;
+  post_id?: unknown;
+  reference_id?: unknown;
+  event_type?: unknown;
 };
 
 function jsonResponse(body: Record<string, unknown>, status = 200) {
@@ -305,15 +308,23 @@ Deno.serve(async (request) => {
     }
 
     const payload = await request.json() as PushPayload;
+    const contentEvent = typeof payload.post_id === "string" &&
+      (payload.event_type === "like" || payload.event_type === "comment");
+    const generalEvent = typeof payload.reference_id === "string" &&
+      ["friend_request", "friend_accepted", "message", "story_reply", "mention"]
+        .includes(String(payload.event_type));
+
     const candidates = [
       typeof payload.message_id === "string" ? "message" : null,
       typeof payload.content_notification_id === "string" ? "content" : null,
       typeof payload.notification_id === "string" ? "general" : null,
+      contentEvent ? "content_event" : null,
+      generalEvent ? "general_event" : null,
     ].filter(Boolean);
 
     if (candidates.length !== 1) {
       return jsonResponse({
-        error: "Provide exactly one supported notification id",
+        error: "Provide exactly one supported notification id or event reference",
       }, 400);
     }
 
@@ -339,13 +350,32 @@ Deno.serve(async (request) => {
       title = message.title;
       body = message.body;
       data = message.data;
-    } else if (typeof payload.content_notification_id === "string") {
-      const { data: notice, error: noticeError } = await admin
+    } else if (
+      typeof payload.content_notification_id === "string" || contentEvent
+    ) {
+      const contentQuery = admin
         .from("gc_content_notifications")
-        .select("id,recipient_id,actor_id,post_id,event_type,comment_preview")
-        .eq("id", payload.content_notification_id)
-        .maybeSingle();
+        .select("id,recipient_id,actor_id,post_id,event_type,comment_preview");
+      const { data: notice, error: noticeError } =
+        typeof payload.content_notification_id === "string"
+          ? await contentQuery
+              .eq("id", payload.content_notification_id)
+              .maybeSingle()
+          : await contentQuery
+              .eq("post_id", payload.post_id as string)
+              .eq("actor_id", callerId)
+              .eq("event_type", payload.event_type as string)
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle();
 
+      if (!notice && !noticeError && contentEvent) {
+        return jsonResponse({
+          sent: 0,
+          failed: 0,
+          reason: "notification_not_created",
+        });
+      }
       if (noticeError || !notice || notice.actor_id !== callerId) {
         return jsonResponse({ error: "Notification not found" }, 404);
       }
@@ -379,12 +409,29 @@ Deno.serve(async (request) => {
         post_id: String(notice.post_id),
       };
     } else {
-      const { data: notice, error: noticeError } = await admin
+      const generalQuery = admin
         .from("gc_notifications")
-        .select("id,recipient_id,actor_id,event_type,reference_id,preview")
-        .eq("id", payload.notification_id as string)
-        .maybeSingle();
+        .select("id,recipient_id,actor_id,event_type,reference_id,preview");
+      const { data: notice, error: noticeError } =
+        typeof payload.notification_id === "string"
+          ? await generalQuery
+              .eq("id", payload.notification_id)
+              .maybeSingle()
+          : await generalQuery
+              .eq("reference_id", payload.reference_id as string)
+              .eq("actor_id", callerId)
+              .eq("event_type", payload.event_type as string)
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle();
 
+      if (!notice && !noticeError && generalEvent) {
+        return jsonResponse({
+          sent: 0,
+          failed: 0,
+          reason: "notification_not_created",
+        });
+      }
       if (noticeError || !notice || notice.actor_id !== callerId) {
         return jsonResponse({ error: "Notification not found" }, 404);
       }
