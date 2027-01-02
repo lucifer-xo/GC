@@ -170,6 +170,32 @@ class GCBackend {
     );
   }
 
+  /// Verifies the existing password, then updates it without leaving the app.
+  /// Reauthentication is done against the current account before the change.
+  static Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final email = currentUser?.email;
+    if (email == null || email.isEmpty) {
+      throw const GCException(
+        GCErrorKind.notSignedIn,
+        'Your account email is unavailable. Please sign in again.',
+      );
+    }
+    await _guard(
+      () => _client.auth.signInWithPassword(
+        email: email,
+        password: currentPassword,
+      ),
+    );
+    await _guard(
+      () => _client.auth.updateUser(
+        UserAttributes(password: newPassword),
+      ),
+    );
+  }
+
   static Future<void> resendConfirmation(String email) async {
     await _guard(
       () => _client.auth.resend(
