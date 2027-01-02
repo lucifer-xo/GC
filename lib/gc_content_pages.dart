@@ -1921,7 +1921,7 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
     if (_initializing || _controller != null) return;
     _initializing = true;
     try {
-      final preferences = await GCAppPreferencesStore.load();
+      await GCAppPreferencesStore.load();
       final cached = await GCContentBackend.existingCachedMediaFile(widget.item.mediaPath!, reel: true);
       final controller = cached != null
           ? VideoPlayerController.file(cached)
@@ -1933,13 +1933,13 @@ class _GCReelPlayerState extends State<_GCReelPlayer> {
       await controller.setLooping(false);
       await controller.setVolume(0);
       controller.addListener(_watchPlayback);
-      if (cached == null && preferences.saveReelsForOffline) {
+      if (cached == null && GCAppPreferencesStore.value.value.saveReelsForOffline) {
         // Keep a local copy only when the device's offline-replay setting is on.
         unawaited(GCContentBackend.cachedMediaFile(widget.item.mediaPath!, reel: true));
       }
       if (mounted) {
         setState(() {});
-        if (widget.isActive && preferences.autoplayReels) await controller.play();
+        if (widget.isActive && GCAppPreferencesStore.value.value.autoplayReels) await controller.play();
       }
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
