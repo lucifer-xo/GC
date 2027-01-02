@@ -12,6 +12,37 @@ const json = (body: Record<string, unknown>, status: number) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
+function environmentKeyValues(name: string): string[] {
+  const raw = Deno.env.get(name);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    return Object.values(parsed).filter(
+      (value): value is string => typeof value === "string" && value.length > 0,
+    );
+  } catch (_) {
+    return [];
+  }
+}
+
+function environmentDefaultKey(legacyName: string, modernName: string): string | null {
+  const legacy = Deno.env.get(legacyName)?.trim();
+  if (legacy) return legacy;
+
+  const raw = Deno.env.get(modernName);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const preferred = parsed.default;
+    if (typeof preferred === "string" && preferred.length > 0) return preferred;
+    return Object.values(parsed).find(
+      (value): value is string => typeof value === "string" && value.length > 0,
+    ) ?? null;
+  } catch (_) {
+    return null;
+  }
+}
+
 async function sha256(value: string): Promise<string> {
   const bytes = new TextEncoder().encode(value);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -25,10 +56,26 @@ Deno.serve(async (request) => {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const url = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const anonKey = environmentDefaultKey("SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEYS");
+  const serviceRoleKey = environmentDefaultKey(
+    "SUPABASE_SERVICE_ROLE_KEY",
+    "SUPABASE_SECRET_KEYS",
+  );
   if (!url || !anonKey || !serviceRoleKey) {
+    console.error("Username sign-in environment is incomplete");
     return json({ error: "Authentication service is unavailable" }, 503);
+  }
+
+  // This endpoint is called before a user has a session, so JWT verification
+  // is disabled in supabase/config.toml. Check the project's public API key
+  // here, then validate the username/password through Supabase Auth below.
+  const allowedClientKeys = new Set([
+    Deno.env.get("SUPABASE_ANON_KEY")?.trim(),
+    ...environmentKeyValues("SUPABASE_PUBLISHABLE_KEYS"),
+  ].filter((key): key is string => typeof key === "string" && key.length > 0));
+  const suppliedApiKey = request.headers.get("apikey")?.trim();
+  if (!suppliedApiKey || !allowedClientKeys.has(suppliedApiKey)) {
+    return json({ error: "Unauthorized" }, 401);
   }
 
   let body: { username?: unknown; password?: unknown };
