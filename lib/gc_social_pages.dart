@@ -588,15 +588,7 @@ class _GCChatsPageState extends State<GCChatsPage> {
                         ],
                       ),
                     ),
-                    Material(
-                      color: const Color(0xFF2C2041),
-                      borderRadius: BorderRadius.circular(14),
-                      child: IconButton(
-                        tooltip: 'Start a conversation',
-                        onPressed: widget.onOpenSearch,
-                        icon: const Icon(Icons.edit_rounded, color: Color(0xFFD8B4FE)),
-                      ),
-                    ),
+
                   ],
                 ),
                 const SizedBox(height: 14),
