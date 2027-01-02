@@ -170,30 +170,140 @@ class GCBackend {
     );
   }
 
-  /// Verifies the existing password, then updates it without leaving the app.
-  /// Reauthentication is done against the current account before the change.
+  /// Resolves a username on a trusted Edge Function and signs in without
+  /// returning the account email to the device.
+  static Future<void> signInWithUsername({
+    required String username,
+    required String password,
+  }) async {
+    try {
+      final response = await _client.functions.invoke(
+        'gc-sign-in-username',
+        body: {'username': username, 'password': password},
+      );
+      final data = response.data;
+      if (response.status != 200 || data is! Map) {
+        throw const GCException(
+          GCErrorKind.invalidCredentials,
+          'Incorrect username or password. Check them and try again.',
+        );
+      }
+      final refreshToken = data['refresh_token'] as String?;
+      if (refreshToken == null || refreshToken.isEmpty) {
+        throw const GCException(
+          GCErrorKind.invalidCredentials,
+          'Incorrect username or password. Check them and try again.',
+        );
+      }
+      await _guard(() => _client.auth.setSession(refreshToken));
+    } on GCException {
+      rethrow;
+    } on FunctionException catch (error) {
+      if (error.status == 429) {
+        throw const GCException(
+          GCErrorKind.rateLimited,
+          'Too many sign-in attempts. Please wait and try again.',
+          cause: null,
+        );
+      }
+      if (error.status == 401) {
+        throw const GCException(
+          GCErrorKind.invalidCredentials,
+          'Incorrect username or password. Check them and try again.',
+        );
+      }
+      throw const GCException(
+        GCErrorKind.generic,
+        'Username sign-in is temporarily unavailable. Try again shortly.',
+      );
+    }
+  }
+
+  /// Updates the password in place. The pinned gotrue SDK supports Supabase's
+  /// current_password field, so this does not create a replacement session.
   static Future<void> changePassword({
     required String currentPassword,
     required String newPassword,
   }) async {
-    final email = currentUser?.email;
-    if (email == null || email.isEmpty) {
-      throw const GCException(
-        GCErrorKind.notSignedIn,
-        'Your account email is unavailable. Please sign in again.',
-      );
-    }
-    await _guard(
-      () => _client.auth.signInWithPassword(
-        email: email,
-        password: currentPassword,
-      ),
-    );
     await _guard(
       () => _client.auth.updateUser(
-        UserAttributes(password: newPassword),
+        UserAttributes(
+          password: newPassword,
+          currentPassword: currentPassword,
+        ),
       ),
     );
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchMyAuthSessions() async {
+    final rows = await _guard(
+      () => _client.rpc('gc_list_my_auth_sessions'),
+    );
+    return (rows as List)
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .toList(growable: false);
+  }
+
+  /// Revokes refresh tokens for every other session and keeps this one.
+  static Future<void> signOutOtherSessions() async {
+    await _guard(
+      () => _client.auth.signOut(scope: SignOutScope.others),
+    );
+  }
+
+  static String? get currentAuthenticatorLevel =>
+      _client.auth.mfa.getAuthenticatorAssuranceLevel().currentLevel;
+
+  static String? get nextAuthenticatorLevel =>
+      _client.auth.mfa.getAuthenticatorAssuranceLevel().nextLevel;
+
+  static Future<List<Map<String, String>>> listVerifiedTotpFactors() async {
+    final result = await _guard(() => _client.auth.mfa.listFactors());
+    return result.totp
+        .map((factor) => <String, String>{
+              'id': factor.id,
+              'name': factor.friendlyName ?? 'Authenticator app',
+              'created_at': factor.createdAt.toIso8601String(),
+            })
+        .toList(growable: false);
+  }
+
+  static Future<Map<String, String>> enrollTotpFactor() async {
+    final result = await _guard(
+      () => _client.auth.mfa.enroll(
+        factorType: FactorType.totp,
+        issuer: 'GC',
+        friendlyName: 'GC authenticator',
+      ),
+    );
+    final totp = result.totp;
+    if (totp == null) {
+      throw const GCException(
+        GCErrorKind.generic,
+        'GC could not create the authenticator setup. Try again.',
+      );
+    }
+    return {
+      'id': result.id,
+      'secret': totp.secret,
+      'uri': totp.uri,
+    };
+  }
+
+  static Future<void> verifyTotpFactor({
+    required String factorId,
+    required String code,
+  }) async {
+    await _guard(
+      () => _client.auth.mfa.challengeAndVerify(
+        factorId: factorId,
+        code: code,
+      ),
+    );
+  }
+
+  static Future<void> removeTotpFactor(String factorId) async {
+    await _guard(() => _client.auth.mfa.unenroll(factorId));
   }
 
   static Future<void> resendConfirmation(String email) async {
