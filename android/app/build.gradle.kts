@@ -4,6 +4,10 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+dependencies {
+    implementation("androidx.core:core-splashscreen:1.0.1")
+}
+
 android {
     namespace = "com.asternel.gc"
     compileSdk = flutter.compileSdkVersion
@@ -42,4 +46,10 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Keep CI and developer checkouts without local Firebase credentials buildable.
+// Local builds with google-services.json enable native Firebase configuration.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
