@@ -237,7 +237,7 @@ class _GCLaunchSplashState extends State<GCLaunchSplash> {
 // to navigate by hand after an auth call.
 // ---------------------------------------------------------------------------
 
-enum _GateStage { configError, signedOut, loading, loadError, needsProfile, ready }
+enum _GateStage { configError, signedOut, loading, loadError, needsMfa, needsProfile, ready }
 
 
 /// Shared avatar renderer with initials fallback when no image is set or the
@@ -321,6 +321,9 @@ class _AuthGateState extends State<AuthGate> {
   GCProfile? _profile;
   String _errorMessage = '';
   int _loadId = 0;
+  String? _mfaFactorId;
+  String? _mfaError;
+  bool _mfaBusy = false;
 
   @override
   void initState() {
@@ -346,7 +349,7 @@ class _AuthGateState extends State<AuthGate> {
       _userId = user.id;
       _email = user.email ?? '';
       _stage = _GateStage.loading;
-      unawaited(_loadProfile(user.id));
+      unawaited(_checkMfaThenLoadProfile(user.id));
     }
   }
 
@@ -394,9 +397,11 @@ class _AuthGateState extends State<AuthGate> {
     setState(() {
       _profile = null;
       _email = user.email ?? '';
+      _mfaFactorId = null;
+      _mfaError = null;
       _stage = _GateStage.loading;
     });
-    unawaited(_loadProfile(user.id));
+    unawaited(_checkMfaThenLoadProfile(user.id));
   }
 
   Future<void> _loadProfile(String userId) async {
@@ -435,7 +440,69 @@ class _AuthGateState extends State<AuthGate> {
     final userId = _userId;
     if (userId == null) return;
     setState(() => _stage = _GateStage.loading);
-    unawaited(_loadProfile(userId));
+    unawaited(_checkMfaThenLoadProfile(userId));
+  }
+
+  Future<void> _checkMfaThenLoadProfile(String userId) async {
+    final checkId = ++_loadId;
+    try {
+      final needsSecondFactor =
+          GCBackend.currentAuthenticatorLevel != 'aal2' &&
+          GCBackend.nextAuthenticatorLevel == 'aal2';
+
+      if (needsSecondFactor) {
+        final factors = await GCBackend.listVerifiedTotpFactors();
+        if (!mounted || checkId != _loadId) return;
+        if (factors.isEmpty) {
+          setState(() {
+            _errorMessage = 'This account has two-step verification enabled, but no verified authenticator factor is available. Contact GC support before signing in.';
+            _stage = _GateStage.loadError;
+          });
+          return;
+        }
+        setState(() {
+          _mfaFactorId = factors.first['id'];
+          _mfaError = null;
+          _mfaBusy = false;
+          _stage = _GateStage.needsMfa;
+        });
+        return;
+      }
+
+      if (!mounted || checkId != _loadId) return;
+      await _loadProfile(userId);
+    } catch (error) {
+      if (!mounted || checkId != _loadId) return;
+      setState(() {
+        _errorMessage = 'GC could not verify your account security status. Check your connection and retry. $error';
+        _stage = _GateStage.loadError;
+      });
+    }
+  }
+
+  Future<void> _verifySignInMfa(String code) async {
+    final userId = _userId;
+    final factorId = _mfaFactorId;
+    if (_mfaBusy || userId == null || factorId == null) return;
+
+    setState(() { _mfaBusy = true; _mfaError = null; });
+    try {
+      await GCBackend.verifyTotpFactor(factorId: factorId, code: code);
+      if (!mounted) return;
+      setState(() {
+        _mfaBusy = false;
+        _mfaFactorId = null;
+        _mfaError = null;
+        _stage = _GateStage.loading;
+      });
+      unawaited(_loadProfile(userId));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _mfaBusy = false;
+        _mfaError = 'That code could not be verified. Check the latest code in your authenticator app and try again.';
+      });
+    }
   }
 
   void _onProfileCreated(GCProfile profile) {
@@ -478,6 +545,12 @@ class _AuthGateState extends State<AuthGate> {
             ),
           ],
         ),
+      _GateStage.needsMfa => _GCMfaChallengePage(
+          busy: _mfaBusy,
+          errorText: _mfaError,
+          onVerify: _verifySignInMfa,
+          onUseAnotherAccount: () => _gcSignOut(context),
+        ),
       _GateStage.needsProfile => ProfileSetupPage(
           userId: _userId ?? '',
           email: _email,
@@ -508,6 +581,102 @@ class _AuthGateState extends State<AuthGate> {
       child: KeyedSubtree(key: ValueKey<_GateStage>(_stage), child: page),
     );
   }
+}
+
+class _GCMfaChallengePage extends StatefulWidget {
+  final bool busy;
+  final String? errorText;
+  final ValueChanged<String> onVerify;
+  final VoidCallback onUseAnotherAccount;
+
+  const _GCMfaChallengePage({
+    required this.busy,
+    required this.errorText,
+    required this.onVerify,
+    required this.onUseAnotherAccount,
+  });
+
+  @override
+  State<_GCMfaChallengePage> createState() => _GCMfaChallengePageState();
+}
+
+class _GCMfaChallengePageState extends State<_GCMfaChallengePage> {
+  final codeController = TextEditingController();
+
+  @override
+  void dispose() {
+    codeController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: GCApp.background,
+    body: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(26, 28, 26, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Center(child: _GCTransparentLogo(size: 76)),
+              const SizedBox(height: 30),
+              const Icon(Icons.phonelink_lock_rounded, color: GCApp.lilac, size: 42),
+              const SizedBox(height: 20),
+              const Text(
+                'Verify it’s you',
+                style: TextStyle(fontSize: 32, height: 1.1, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Enter the six-digit code from your authenticator app. GC will keep this sign-in screen open while you verify.',
+                style: TextStyle(color: Colors.white60, height: 1.5, fontSize: 13),
+              ),
+              const SizedBox(height: 24),
+              TextField(
+                controller: codeController,
+                enabled: !widget.busy,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(6),
+                ],
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 25, letterSpacing: 9, fontWeight: FontWeight.w800),
+                decoration: const InputDecoration(
+                  labelText: 'Authenticator code',
+                  hintText: '000000',
+                ),
+                onSubmitted: (_) {
+                  final code = codeController.text.trim();
+                  if (code.length == 6 && !widget.busy) widget.onVerify(code);
+                },
+              ),
+              if (widget.errorText != null) ...[
+                const SizedBox(height: 13),
+                _GCBanner(text: widget.errorText!, isError: true),
+              ],
+              const SizedBox(height: 20),
+              _gcPrimaryButton(
+                label: 'Verify and continue',
+                onPressed: () => widget.onVerify(codeController.text.trim()),
+                busy: widget.busy,
+              ),
+              const SizedBox(height: 8),
+              Center(
+                child: TextButton(
+                  onPressed: widget.busy ? null : widget.onUseAnotherAccount,
+                  child: const Text('Use another account'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Signs out of Supabase. The screen changes through the auth stream.
@@ -903,10 +1072,16 @@ class _AuthFlowPageState extends State<AuthFlowPage> {
   Future<void> submit() async {
     if (busy) return;
 
-    final email = GCValidators.normalizeEmail(emailController.text);
+    final rawIdentifier = emailController.text.trim();
+    final email = GCValidators.normalizeEmail(rawIdentifier);
+    final username = GCValidators.normalizeUsername(rawIdentifier);
+    final usingEmail = rawIdentifier.contains('@');
     final password = passwordController.text;
 
-    final problem = GCValidators.email(email) ??
+    final identityProblem = creating || usingEmail
+        ? GCValidators.email(email)
+        : GCValidators.username(username);
+    final problem = identityProblem ??
         (creating
             ? GCValidators.newPassword(password)
             : GCValidators.existingPassword(password)) ??
@@ -940,8 +1115,10 @@ class _AuthFlowPageState extends State<AuthFlowPage> {
           });
         }
         // If signedIn is true, AuthGate reacts to the auth stream and moves on.
-      } else {
+      } else if (usingEmail) {
         await GCBackend.signIn(email: email, password: password);
+      } else {
+        await GCBackend.signInWithUsername(username: username, password: password);
       }
     } on GCException catch (error) {
       if (!mounted) return;
@@ -1147,17 +1324,19 @@ class _AuthFlowPageState extends State<AuthFlowPage> {
             Text(
               creating
                   ? 'Use your email and a password that is only for GC.'
-                  : 'Sign in with the email and password you use for GC.',
+                  : 'Sign in with your email or GC username and password.',
               style: const TextStyle(color: Colors.white60, height: 1.5),
             ),
             const SizedBox(height: 26),
             _gcField(
               controller: emailController,
-              label: 'Email',
-              hint: 'you@example.com',
+              label: creating ? 'Email' : 'Email or username',
+              hint: creating ? 'you@example.com' : 'you@example.com or @username',
               enabled: !busy,
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
+              keyboardType: creating ? TextInputType.emailAddress : TextInputType.text,
+              autofillHints: creating
+                  ? const [AutofillHints.email]
+                  : const [AutofillHints.username, AutofillHints.email],
             ),
             const SizedBox(height: 16),
             _gcField(
