@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'gc_social_models.dart';
 import 'gc_profile.dart';
+import 'gc_push_notifications.dart';
 
 class GCSocialBackend {
   GCSocialBackend._();
@@ -64,24 +65,58 @@ class GCSocialBackend {
     return rows.map(GCFriendRequest.fromMap).toList(growable: false);
   }
 
+  static Future<void> _notifyGeneralEvent({
+    required String referenceId,
+    required String eventType,
+  }) async {
+    try {
+      final row = await _client.from('gc_notifications')
+          .select('id')
+          .eq('reference_id', referenceId)
+          .eq('actor_id', _userId)
+          .eq('event_type', eventType)
+          .order('created_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+      final notificationId = row?['id'] as String?;
+      if (notificationId != null) {
+        unawaited(GCPushNotifications.notifyGeneralNotification(notificationId));
+      }
+    } catch (_) {
+      // The in-app notification is still available when push delivery is offline.
+    }
+  }
+
   static Future<void> sendFriendRequest(String targetUserId) async {
-    await _client.rpc(
+    final result = await _client.rpc(
       'gc_send_friend_request',
       params: {'target_user': targetUserId},
     );
+    if (result is String) {
+      unawaited(_notifyGeneralEvent(
+        referenceId: result,
+        eventType: 'friend_request',
+      ));
+    }
   }
 
   static Future<void> respondToFriendRequest({
     required String requestId,
     required bool accept,
   }) async {
-    await _client.rpc(
+    final result = await _client.rpc(
       'gc_respond_friend_request',
       params: {
         'request_id': requestId,
         'accept_request': accept,
       },
     );
+    if (accept && result is String) {
+      unawaited(_notifyGeneralEvent(
+        referenceId: result,
+        eventType: 'friend_accepted',
+      ));
+    }
   }
 
   static Future<void> cancelFriendRequest(String requestId) async {
@@ -795,6 +830,7 @@ class GCSocialBackend {
         })
         .select()
         .single();
+    unawaited(GCPushNotifications.notifyNewMessage(row['id'] as String));
     return GCMessage.fromMap(row);
   }
 
@@ -845,6 +881,7 @@ class GCSocialBackend {
           })
           .select()
           .single();
+      unawaited(GCPushNotifications.notifyNewMessage(row['id'] as String));
       return GCMessage.fromMap(row);
     } catch (_) {
       await _client.storage.from('gc-chat-media').remove([path]);
