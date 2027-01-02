@@ -69,22 +69,9 @@ class GCSocialBackend {
     required String referenceId,
     required String eventType,
   }) async {
-    try {
-      final row = await _client.from('gc_notifications')
-          .select('id')
-          .eq('reference_id', referenceId)
-          .eq('actor_id', _userId)
-          .eq('event_type', eventType)
-          .order('created_at', ascending: false)
-          .limit(1)
-          .maybeSingle();
-      final notificationId = row?['id'] as String?;
-      if (notificationId != null) {
-        unawaited(GCPushNotifications.notifyGeneralNotification(notificationId));
-      }
-    } catch (_) {
-      // The in-app notification is still available when push delivery is offline.
-    }
+    // The sender cannot SELECT the recipient's notification row under RLS.
+    // The Edge Function resolves it securely using the authenticated actor.
+    await GCPushNotifications.notifyGeneralEvent(referenceId, eventType);
   }
 
   static Future<void> sendFriendRequest(String targetUserId) async {
