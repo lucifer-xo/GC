@@ -136,7 +136,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Welcome'), findsOneWidget);
 
-      await tester.enterText(find.widgetWithText(TextField, 'Email'), 'not-an-email');
+      await tester.enterText(find.widgetWithText(TextField, 'Email or username'), 'not-an-email');
       await tester.enterText(find.widgetWithText(TextField, 'Password'), 'whatever1');
       await _tapVisible(tester, find.widgetWithText(FilledButton, 'Sign in'));
       await tester.pump();
