@@ -344,6 +344,15 @@ class _GCAccountSettingsPageState extends State<GCAccountSettingsPage> {
             MaterialPageRoute(builder: (_) => GCSettingsAccountInfoPage(profile: widget.profile)),
           ),
         ),
+        const SizedBox(height: 9),
+        _GCSettingsCategoryTile(
+          icon: Icons.password_rounded,
+          title: 'Change password',
+          subtitle: 'Verify your current password before updating it',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const GCChangePasswordPage()),
+          ),
+        ),
         const SizedBox(height: 10),
         Material(
           color: _settingsSurface,
@@ -376,6 +385,150 @@ class _GCAccountSettingsPageState extends State<GCAccountSettingsPage> {
           const SizedBox(height: 14),
           Text(errorText!, style: const TextStyle(color: Color(0xFFFF8A9A), fontSize: 12)),
         ],
+      ],
+    ),
+  );
+}
+
+class GCChangePasswordPage extends StatefulWidget {
+  const GCChangePasswordPage({super.key});
+
+  @override
+  State<GCChangePasswordPage> createState() => _GCChangePasswordPageState();
+}
+
+class _GCChangePasswordPageState extends State<GCChangePasswordPage> {
+  final current = TextEditingController();
+  final next = TextEditingController();
+  final confirm = TextEditingController();
+  bool saving = false;
+  bool obscureCurrent = true;
+  bool obscureNext = true;
+  bool obscureConfirm = true;
+  String? errorText;
+  String? successText;
+
+  @override
+  void dispose() {
+    current.dispose();
+    next.dispose();
+    confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (saving) return;
+    final oldPassword = current.text;
+    final newPassword = next.text;
+    if (oldPassword.isEmpty) {
+      setState(() => errorText = 'Enter your current password.');
+      return;
+    }
+    if (newPassword.length < 8) {
+      setState(() => errorText = 'Your new password must contain at least 8 characters.');
+      return;
+    }
+    if (newPassword != confirm.text) {
+      setState(() => errorText = 'The new passwords do not match.');
+      return;
+    }
+    if (oldPassword == newPassword) {
+      setState(() => errorText = 'Choose a password different from your current one.');
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+    setState(() { saving = true; errorText = null; successText = null; });
+    try {
+      await GCBackend.changePassword(
+        currentPassword: oldPassword,
+        newPassword: newPassword,
+      );
+      if (!mounted) return;
+      current.clear();
+      next.clear();
+      confirm.clear();
+      setState(() => successText = 'Your password has been updated.');
+    } catch (error) {
+      if (!mounted) return;
+      final message = error.toString().toLowerCase().contains('invalid')
+          ? 'Your current password is incorrect.'
+          : 'Could not update your password. Please check your connection and try again.';
+      setState(() => errorText = message);
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  Widget _passwordField(
+    String label,
+    TextEditingController controller,
+    bool obscure,
+    VoidCallback toggle,
+  ) => TextField(
+    controller: controller,
+    obscureText: obscure,
+    enableSuggestions: false,
+    autocorrect: false,
+    autofillHints: null,
+    decoration: InputDecoration(
+      labelText: label,
+      suffixIcon: IconButton(
+        onPressed: () => setState(toggle),
+        icon: Icon(obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: _settingsBackground,
+    appBar: AppBar(
+      backgroundColor: _settingsBackground,
+      title: const Text('Change password'),
+    ),
+    body: ListView(
+      padding: const EdgeInsets.all(18),
+      children: [
+        const Text(
+          'Confirm it’s you',
+          style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 7),
+        const Text(
+          'Enter your current password, then choose a new one. GC will keep you in the app while it updates your account.',
+          style: TextStyle(color: Colors.white60, height: 1.45, fontSize: 12),
+        ),
+        const SizedBox(height: 22),
+        _passwordField('Current password', current, obscureCurrent, () {
+          obscureCurrent = !obscureCurrent;
+        }),
+        const SizedBox(height: 12),
+        _passwordField('New password', next, obscureNext, () {
+          obscureNext = !obscureNext;
+        }),
+        const SizedBox(height: 12),
+        _passwordField('Confirm new password', confirm, obscureConfirm, () {
+          obscureConfirm = !obscureConfirm;
+        }),
+        if (errorText != null) ...[
+          const SizedBox(height: 14),
+          Text(errorText!, style: const TextStyle(color: Color(0xFFFF8A9A), fontSize: 12)),
+        ],
+        if (successText != null) ...[
+          const SizedBox(height: 14),
+          Text(successText!, style: const TextStyle(color: Color(0xFF8EE6B8), fontSize: 12)),
+        ],
+        const SizedBox(height: 22),
+        SizedBox(
+          height: 52,
+          child: FilledButton(
+            onPressed: saving ? null : _save,
+            child: saving
+                ? const GCLoadingMark(size: 20)
+                : const Text('Update password'),
+          ),
+        ),
       ],
     ),
   );
