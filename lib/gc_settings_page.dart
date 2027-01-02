@@ -8,6 +8,7 @@ import 'gc_content_notifications_backend.dart';
 import 'gc_loading.dart';
 import 'gc_name_fonts.dart';
 import 'gc_account_security_pages.dart';
+import 'gc_app_preferences.dart';
 
 const _settingsBackground = Color(0xFF090912);
 const _settingsSurface = Color(0xFF171625);
@@ -213,6 +214,12 @@ class GCSettingsPage extends StatelessWidget {
           title: 'Saved',
           subtitle: 'Your private collection of saved posts and reels',
           onTap: () => _push(context, const GCSavedPostsPage()),
+        ),
+        _GCSettingsCategoryTile(
+          icon: Icons.tune_rounded,
+          title: 'App preferences',
+          subtitle: 'Reel autoplay and offline media storage',
+          onTap: () => _push(context, const GCAppPreferencesPage()),
         ),
         _settingsSection('Connections'),
         _GCSettingsCategoryTile(
@@ -938,6 +945,143 @@ class _GCNotificationSettingsPageState extends State<GCNotificationSettingsPage>
               ],
             ],
           ),
+  );
+}
+
+
+class GCAppPreferencesPage extends StatefulWidget {
+  const GCAppPreferencesPage({super.key});
+
+  @override
+  State<GCAppPreferencesPage> createState() => _GCAppPreferencesPageState();
+}
+
+class _GCAppPreferencesPageState extends State<GCAppPreferencesPage> {
+  late Future<void> _loaded;
+  bool saving = false;
+  String? errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _loaded = GCAppPreferencesStore.load();
+  }
+
+  Future<void> _update({
+    bool? autoplayReels,
+    bool? saveReelsForOffline,
+  }) async {
+    if (saving) return;
+    setState(() { saving = true; errorText = null; });
+    try {
+      await GCAppPreferencesStore.update(
+        autoplayReels: autoplayReels,
+        saveReelsForOffline: saveReelsForOffline,
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() => errorText = 'Could not save this preference. Please try again.');
+      }
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: _settingsBackground,
+    appBar: AppBar(
+      backgroundColor: _settingsBackground,
+      title: const Text('App preferences'),
+    ),
+    body: FutureBuilder<void>(
+      future: _loaded,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return ListView(
+            padding: const EdgeInsets.all(18),
+            children: const [_GCSettingsRowsSkeleton(rows: 2)],
+          );
+        }
+        return ValueListenableBuilder<GCAppPreferences>(
+          valueListenable: GCAppPreferencesStore.value,
+          builder: (context, preferences, _) => ListView(
+            padding: const EdgeInsets.all(18),
+            children: [
+              const Text(
+                'PLAYBACK',
+                style: TextStyle(
+                  color: _settingsAccent,
+                  fontSize: 10,
+                  letterSpacing: 1.2,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Material(
+                color: _settingsSurface,
+                borderRadius: BorderRadius.circular(17),
+                child: SwitchListTile(
+                  value: preferences.autoplayReels,
+                  onChanged: saving ? null : (value) => _update(autoplayReels: value),
+                  title: const Text(
+                    'Autoplay reels',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: const Text(
+                    'Play a reel when it becomes the active item. Turn this off to start reels manually.',
+                    style: TextStyle(color: Colors.white54, height: 1.35, fontSize: 11),
+                  ),
+                  activeThumbColor: _settingsAccent,
+                  secondary: const Icon(Icons.play_circle_outline_rounded, color: _settingsAccent),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(left: 3, top: 24, bottom: 10),
+                child: Text(
+                  'STORAGE',
+                  style: TextStyle(
+                    color: _settingsAccent,
+                    fontSize: 10,
+                    letterSpacing: 1.2,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              Material(
+                color: _settingsSurface,
+                borderRadius: BorderRadius.circular(17),
+                child: SwitchListTile(
+                  value: preferences.saveReelsForOffline,
+                  onChanged: saving ? null : (value) => _update(saveReelsForOffline: value),
+                  title: const Text(
+                    'Save viewed reels offline',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: const Text(
+                    'Keep a local copy after a reel loads so it can replay without streaming again. Turning this off stops new background saves; existing saved files are kept.',
+                    style: TextStyle(color: Colors.white54, height: 1.35, fontSize: 11),
+                  ),
+                  activeThumbColor: _settingsAccent,
+                  secondary: const Icon(Icons.offline_pin_outlined, color: _settingsAccent),
+                ),
+              ),
+              if (saving) const Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: LinearProgressIndicator(minHeight: 2),
+              ),
+              if (errorText != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  errorText!,
+                  style: const TextStyle(color: Color(0xFFFF8A9A), fontSize: 12),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    ),
   );
 }
 
